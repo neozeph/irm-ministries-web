@@ -1,0 +1,37 @@
+# Dependencies and generated output
+node_modules/
+dist/
+coverage/
+*.tsbuildinfo
+
+# Local environment and credentials (keep the setup template)
+.env
+.env.*
+!.env.example
+/.aws/
+
+# Local AI tools, installed skills, hooks, and design-tool artifacts
+/.agents/
+/.claude/
+/.codex/
+/.opencode/
+/.impeccable/
+
+# Local Supabase runtime/cache; keep config and future migrations
+/supabase/.temp/
+/supabase/.branches/
+
+# Deployment and editor-local state
+/.vercel/
+/.vscode/
+/.idea/
+
+# Logs and operating-system files
+*.log
+npm-debug.log*
+yarn-debug.log*
+yarn-error.log*
+pnpm-debug.log*
+.DS_Store
+Thumbs.db
+Desktop.ini
