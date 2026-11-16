@@ -1,0 +1,15 @@
+import { useState } from "react";
+
+export function HeroSection() {
+  const [missing, setMissing] = useState(false);
+  return <section id="home" aria-labelledby="welcome-heading" className="relative isolate flex min-h-[100svh] items-end justify-center overflow-hidden bg-brand-primary-dark px-6 pb-[clamp(4rem,12svh,8rem)] pt-32 text-center">
+    {!missing && <img src="/images/church-hero.png" alt="The sanctuary of IRM Cupang, with pews facing the cross and pulpit"
+      width={1448} height={1086} fetchPriority="high" onError={() => setMissing(true)}
+      className="absolute inset-0 -z-30 h-full w-full object-cover object-center" />}
+    <div aria-hidden="true" className="absolute inset-0 -z-20 hero-image-overlay" />
+    <div className="hero-welcome w-full max-w-7xl">
+      <h1 id="welcome-heading" className="hero-title font-editorial text-display font-normal leading-tight tracking-[-0.02em] text-brand-primary-foreground">Welcome to IRM Cupang</h1>
+      {missing && <p className="mt-6 text-sm text-background">Church photograph is currently unavailable.</p>}
+    </div>
+  </section>;
+}

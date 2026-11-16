@@ -1,51 +1,113 @@
-import { useRef, useState } from "react";
-import { Link, NavLink, Outlet, useLocation } from "react-router-dom";
-import { ArrowUpRight, ChartNoAxesCombined, ClipboardCheck, HandCoins, LayoutDashboard, Menu, Settings, UserRound, Users, UsersRound, X } from "lucide-react";
-import { Brand } from "../components/Brand";
+import { useEffect, useRef, useState } from "react";
+import { Outlet, useLocation } from "react-router-dom";
+import { AdminSidebar } from "./admin/AdminSidebar";
+import { MobileExportTarget } from "../ui/MobileExportAction";
+import { Menu, Download, ChevronDown } from "lucide-react";
+import { AdminDrawer } from "./admin/AdminDrawer";
+import { WorkspaceContext } from "./admin/WorkspaceContext";
 
-const groups = [
-  { title: "Overview", items: [{ to: "/admin", label: "Dashboard", icon: LayoutDashboard }] },
-  { title: "Church management", items: [
-    { to: "/admin/members", label: "Members", icon: Users },
-    { to: null, label: "Fellowship groups", icon: UsersRound },
-    { to: "/admin/attendance", label: "Attendance", icon: ClipboardCheck },
-  ] },
-  { title: "Administration", items: [
-    { to: "/admin/giving", label: "Giving", icon: HandCoins },
-    { to: "/admin/reports", label: "Reports", icon: ChartNoAxesCombined },
-  ] },
-  { title: "System", items: [
-    { to: null, label: "User management", icon: UserRound },
-    { to: "/admin/settings", label: "Settings", icon: Settings },
-  ] },
-];
-
+const compactQuery = "(max-width: 1023px), (max-height: 639px)";
 export function AdminLayout() {
-  const { pathname } = useLocation();
+  const [compact, setCompact] = useState(
+    () => window.matchMedia(compactQuery).matches,
+  );
+  const [exportTarget,setExportTarget] = useState<HTMLDivElement|null>(null);
+  const [exportCount,setExportCount] = useState(0);
+  const [exportOpen,setExportOpen] = useState(false);
+  const [mobile,setMobile] = useState(()=>window.matchMedia("(max-width: 640px)").matches);
+  const exportDock=useRef<HTMLDivElement>(null);
+  const exportToggle=useRef<HTMLButtonElement>(null);
+  const [collapsed, setCollapsed] = useState(false);
   const [open, setOpen] = useState(false);
   const toggle = useRef<HTMLButtonElement>(null);
-  const title = groups.flatMap(group => group.items).find(item => item.to === pathname.replace(/\/$/, ""))?.label ?? "Dashboard";
-  const date = new Intl.DateTimeFormat("en-PH", { timeZone: "Asia/Manila", weekday: "long", month: "long", day: "numeric", year: "numeric" }).format(new Date());
-  return <>
-    <a className="skip-link" href="#admin-content">Skip to workspace content</a>
-    <div className="admin-mobile-header"><Brand /><button className="menu-toggle" ref={toggle} type="button" aria-expanded={open} aria-controls="admin-sidebar" onClick={() => setOpen(!open)}>
-      {open ? <X size={21} aria-hidden="true" /> : <Menu size={21} aria-hidden="true" />}{open ? "Close" : "Menu"}
-    </button></div>
-    <div className="admin">
-      <aside id="admin-sidebar" className={"sidebar" + (open ? " is-open" : "")} onKeyDown={event => { if (event.key === "Escape") { setOpen(false); toggle.current?.focus(); } }}>
-        <div className="side-brand"><Brand /><p>Church workspace</p></div>
-        <nav aria-label="Workspace navigation">{groups.map(group => <div className="nav-group" key={group.title}>
-          <h2>{group.title}</h2>
-          {group.items.map(({ to, label, icon: Icon }) => to ? <NavLink key={label} to={to} end={to === "/admin"} onClick={() => setOpen(false)}><Icon size={19} aria-hidden="true" /><span>{label}</span></NavLink>
-            : <span key={label} className="planned-nav"><Icon size={19} aria-hidden="true" /><span>{label}</span><small>Planned</small></span>)}
-        </div>)}</nav>
-        <div className="sidebar-footer"><UserRound size={20} aria-hidden="true" /><div><b>Workspace preview</b><small>Authentication not connected</small></div></div>
-      </aside>
-      <div className="admin-main">
-        <header className="topbar"><span>Workspace <span aria-hidden="true">/</span> <b>{title}</b></span><Link to="/">Public website <ArrowUpRight size={16} aria-hidden="true" /></Link></header>
-        <main className="admin-content" id="admin-content" tabIndex={-1}><Outlet /></main>
-        <footer className="admin-foot"><span>IRM Ministries Cupang</span><span>{date}</span></footer>
+  const { pathname } = useLocation();
+  useEffect(() => {
+    const media = window.matchMedia(compactQuery);
+    const update = () => {
+      setCompact(media.matches);
+      setOpen(false);
+    };
+    media.addEventListener("change", update);
+    return () => media.removeEventListener("change", update);
+  }, []);
+  useEffect(() => {
+    setOpen(false);
+  }, [pathname]);
+  useEffect(()=>{
+    const media=window.matchMedia("(max-width: 640px)");const update=()=>{setMobile(media.matches);setExportOpen(false);};
+    media.addEventListener("change",update);return ()=>media.removeEventListener("change",update);
+  },[]);
+  useEffect(()=>{
+    if(!exportTarget)return;
+    const update=()=>setExportCount(exportTarget.children.length);
+    const observer=new MutationObserver(update);observer.observe(exportTarget,{childList:true});update();return ()=>observer.disconnect();
+  },[exportTarget]);
+  useEffect(()=>{setExportOpen(false);},[pathname]);
+  useEffect(()=>{
+    if(!exportOpen)return;
+    const close=(event:PointerEvent)=>{if(!exportDock.current?.contains(event.target as Node))setExportOpen(false);};
+    document.addEventListener("pointerdown",close);return ()=>document.removeEventListener("pointerdown",close);
+  },[exportOpen]);
+  const date = new Intl.DateTimeFormat("en-PH", {
+    timeZone: "Asia/Manila",
+    dateStyle: "long",
+  }).format(new Date());
+  return (
+    <div
+      className="admin-shell"
+      data-testid="admin-shell"
+      data-collapsed={collapsed && !compact}
+      data-compact={compact}
+    >
+      <div {...(open ? { inert: "" } : {})}>
+        <a className="skip-link" href="#admin-content">
+          Skip to workspace content
+        </a>
+        {!compact && (
+          <aside className="shell-sidebar">
+            <AdminSidebar
+              collapsed={collapsed}
+              onToggle={() => setCollapsed((value) => !value)}
+            />
+          </aside>
+        )}
+        <div className="shell-main">
+          <main className="admin-content" id="admin-content" tabIndex={-1}>
+            {compact && (
+              <div className="mobile-admin-toolbar">
+              <button
+                ref={toggle}
+                className="shell-icon-button mobile-nav-toggle"
+                type="button"
+                aria-label="Open navigation"
+                aria-expanded={open}
+                aria-controls="admin-drawer"
+                onClick={() => setOpen(true)}
+              >
+                <Menu size={21} aria-hidden="true" />
+              </button>
+              <div ref={exportDock} className="mobile-export-dock" hidden={!mobile||!exportCount}
+                onKeyDown={event=>{if(event.key==="Escape"&&exportOpen){event.preventDefault();setExportOpen(false);exportToggle.current?.focus();}}}>
+                {exportCount>1&&<button ref={exportToggle} className="btn secondary" aria-expanded={exportOpen} aria-controls="mobile-export-options" onClick={()=>setExportOpen(value=>!value)}><Download size={16} aria-hidden="true"/>Export<ChevronDown size={14} aria-hidden="true"/></button>}
+                <div id="mobile-export-options" ref={setExportTarget} className={exportCount>1?"mobile-export-options":"mobile-export-single"} hidden={exportCount>1&&!exportOpen}/>
+              </div>
+              </div>
+            )}
+            <MobileExportTarget.Provider value={mobile&&compact?exportTarget:null}>
+            <WorkspaceContext.Provider value={true}>
+              <Outlet />
+            </WorkspaceContext.Provider>
+            </MobileExportTarget.Provider>
+          </main>
+          <footer className="admin-foot">
+            <span>IRM Cupang</span>
+            <span>{date}</span>
+          </footer>
+        </div>
       </div>
+      {compact && open && (
+        <AdminDrawer onClose={() => setOpen(false)} returnFocus={toggle} />
+      )}
     </div>
-  </>;
+  );
 }

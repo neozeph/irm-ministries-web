@@ -1,260 +1,169 @@
-# Visual design
+# IRM Cupang design system
 
-Status: **Existing interface documented; approved direction recorded. No redesign performed.**
+Current scope — November 14, 2026: remove the public check-in page and its desktop/mobile/visit actions. Preserve the homepage identity, public section links and worship schedule. Administrator attendance and visitor-registration analytics remain. Earlier preview descriptions are historical. See [P1-03](reports/P1_03_CHECKIN_REMOVAL_USER_MANAGEMENT.md).
 
-## Principles
+## Revision II ? pending production deployment
 
-Keep the website warm, welcoming, and church-community-oriented. Use readable text, calm spacing, restrained borders, and honest empty states. Preserve the supplied church identity and photograph. Never present invented church details, records, or financial figures as real.
+Dashboard, monthly Reports, service roster, CSV/PDF exports, Giving Method, cached access verification and Settings/backup workflows are implemented and verified locally. Migrations 005?007 are **not applied to production**: automatic review requires explicit approval for privileged restore/erase deployment. New frontend contracts require that schema. No hosted records/Auth settings changed. [Project manager delivery report](sprints/revision-ii.md) and [deployment handoff](setup/REVISION_II_DEPLOYMENT.md) supersede older conflicting current-state notes below.
 
-## Color palette
+## Current admin workspace ? November 11, 2026
 
-Task 004B supplies the approved direction below. Some current CSS values differ; this documentation does not change them.
+The fixed admin header is removed. Pages own concise Anton headings in content; a compact menu button opens the existing mobile drawer. Sidebar branding uses a 32px logo, existing collapse controls and bottom public-site/sign-out/profile actions. Supporting typography and existing palette/radii are preserved.
 
-| Color | Approved direction | Current `src/styles.css` |
+Central group tokens in admin.css: Kababaihan light/dark red, Kalalakihan blue, YMO yellow, YWAP green, Kidz violet. GroupTag, avatars and group indicators share the mapping. Table addresses truncate; horizontal profiles show complete addresses and a top-right status tag. Giving reuses the modal, themed native date inputs, summary cards, icon actions and shared pagination. This supersedes older header/palette notes below. [Delivery and visual checks](sprints/giving-records.md).
+
+## Complete UI system refinement — November 11, 2026
+
+Current workspace styling is in `src/styles/admin.css`, consuming the palette in Tailwind. Control radius is 8px; panel/dialog radius is 12px; workspace controls are at least 44px tall. Anton defines workspace section/panel/dialog headings (24px main, 20px panels); DM Sans remains the body/control face. Public church imagery/editorial composition remains intact. Use flat bordered surfaces, quiet row hover, 24px desktop panel padding, 20px compact padding, and responsive two-panel layouts. Floating menus alone use the soft elevation token; buttons have no gradients/raised effects in the workspace.
+
+Shared Panel/StatCard/TableToolbar/DataTable pagination establish page patterns. Status tones: success for active/present/posted/open; warning for visitor/excused/draft/pending; neutral for inactive/archived/closed. Status text remains visible, so meaning does not depend on color. Group-avatar mapping remains unchanged. Native dialog semantics, named icon controls and table scroll regions are retained. See [visual verification and scope](sprints/ui-system.md). This section supersedes earlier conflicting radii and workspace button treatments below.
+
+## Workspace refinement — November 11, 2026
+
+Admin header is fixed, uses the existing Anton Google Font for its 24px section title, and retains a subtle bottom border. Supporting text/controls remain DM Sans. Header height is measured to reserve scrolling content space. Feature titles are not repeated inside the admin shell. Members uses deterministic initials-avatar palette mapping: Kalalakihan primary/white, Kababaihan secondary/foreground, YMO accent/accent-foreground, YWAP primary-light/primary-dark, Kidz information-surface/foreground. No new palette or dependencies. Menus/dialogs/actions reuse existing control sizes and radii. See [refinement record](sprints/workspace-refinement.md).
+
+Status: implemented in source; TypeScript/build verification is recorded below. Browser visual review remains pending with the owner. This document supersedes the earlier overlapping design notes.
+
+## Identity and principles
+
+Warm, grounded, welcoming, and organized. Preserve supplied church identity and photography. Let typography, photographic composition, and spacing carry the public experience. Use neutral, flat surfaces for administration. Never invent church facts or present preview records as real.
+
+## Centralized theme
+
+Tailwind CSS v3 is installed. The single editable palette is in `tailwind.config.js` under `theme.extend.colors`. Components use semantic utilities; custom CSS consumes the same values through Tailwind's build-time `theme()` function. Existing CSS variables such as `--green` are compatibility aliases resolved from that theme, not a second palette. No dark-mode toggle exists; inverse surfaces are deliberate composition choices.
+
+| Semantic token | Value |
+| --- | --- |
+| `brand-primary` | `#023031` |
+| `brand-primary-dark` | `#023031` |
+| `brand-primary-medium` | `#315657` |
+| `brand-primary-light` | `#A8BDA8` |
+| `brand-primary-hover` | `#124748` |
+| `brand-primary-active` | `#012223` |
+| `brand-primary-foreground` | `#FFFFFF` |
+| `brand-secondary` | `#E7E1D4` |
+| `brand-accent` | `#B58B58` |
+| `brand-accent-foreground` | `#023031` |
+| `background` | `#F7F5EF` |
+| `section-background` | `#E7E1D4` |
+| `surface` | `#FFFEFA` |
+| `surface-elevated` | `#FFFFFF` |
+| `surface-inverse` | `#023031` |
+| `foreground` | `#292D29` |
+| `text-secondary` | `#566052` |
+| `muted` | `#64645C` |
+| `text-inverse` | `#F7F5EF` |
+| `text-inverse-muted` | `#C5D3C4` |
+| `link` | `#023031` |
+| `border` | `#D9D5CB` |
+| `border-subtle` | `#E7E1D4` |
+| `border-strong` | `#85877B` |
+| `focus-ring` | `#806035` |
+| `focus-inverse` | `#EAD3B2` |
+| `success` | `#28563A` |
+| `success-surface` | `#E8EDE5` |
+| `success-foreground` | `#FFFFFF` |
+| `warning` | `#80551D` |
+| `warning-surface` | `#F7EDDC` |
+| `warning-foreground` | `#FFFFFF` |
+| `destructive` | `#A12F2F` |
+| `destructive-hover` | `#852626` |
+| `destructive-surface` | `#F9E9E7` |
+| `destructive-foreground` | `#FFFFFF` |
+| `information` | `#023031` |
+| `information-surface` | `#EAECE2` |
+| `information-foreground` | `#FFFFFF` |
+
+Muted text is deliberately darker than the proposed #77766F for readable body copy. Gold is an accent; dark accent foreground is used on gold, while the darker focus-ring token supplies readable small accents. Inverse surfaces use warm ivory and inverse-muted sage.
+
+## Typography
+
+| Role | Family | Size and weight |
 | --- | --- | --- |
-| Warm ivory | `#F7F5EF` | `#F6F2EA` |
-| Soft sand | `#E7E1D4` | `#E7E1D4` |
-| Forest green | `#405B49` | `#3B5842` |
-| Muted gold | `#B58B58` | `#B58B58` |
-| Dark text | `#292D29` | `#292D29` |
-| Muted text | `#77766F` | `#64645C` |
+| Hero invitation | Georgia | fluid 32?64px, normal |
+| Public section heading | Anton | fluid 32?56px, normal |
+| Editorial body | Georgia | fluid 24?36px, normal |
+| Mission, Vision, Core Values titles | Georgia | 24px, bold |
+| Form page heading | Georgia | fluid 28?32px, bold |
+| Workspace page heading | DM Sans | fluid 28?32px, semibold |
+| Panel/empty-state heading | DM Sans | 18px, semibold |
+| Body and form input | DM Sans | 16px, regular |
+| Supporting/navigation/label/button | DM Sans | 14?15px; medium/semibold for controls |
+| Metrics | DM Sans | tabular numerals, existing compact metric hierarchy |
 
-Current CSS also uses darker gold ink (`#806035`) for readable accents and focus. The implemented design-system reference below records the current tokens. **Pending Approval:** whether a future visual task should align differing tokens with the supplied palette. Check text contrast before changing colors; approval of a palette is not proof that every text/background pairing is accessible.
+Anton uses the existing Google Fonts stylesheet with display=swap and fallback fonts. DM Sans is served locally. Georgia is a system serif. The original PT Serif assets are retained but are no longer the primary editorial role. Do not use Anton for body text or operational interfaces.
 
-## Typography
+## Components and interaction
 
-- PT Serif, bold: public headings and church branding.
-- DM Sans: body text, forms, navigation, and practical dashboard headings.
-- Fonts are served locally from `public/fonts/` with fallback fonts.
-- Public heading sizes scale with screen width; workspace headings remain compact.
+Button and ButtonLink share variant classes. Primary uses a restrained green bevel; secondary uses an ivory/beige bevel. Quiet and ghost actions remain restrained. Destructive uses a solid error color. Disabled/loading states prevent activation, loading exposes aria-busy, and focus uses a visible 3px ring. Hover never clears a gradient background; only shadow/transform transition on shared beveled controls.
 
-## Buttons and forms
+TextField associates its label, optional hint, and optional error with a unique input ID. Errors set aria-invalid and use an announced error message. Inputs, selects, textareas, checkboxes, and radios share theme colors, 4px control corners where appropriate, and visible focus. Native validation remains in the prototypes; these styles do not establish server validation.
 
-Existing primary buttons use green with white text. Secondary buttons use a gold-ink border; quiet actions use restrained outlines. Corners are gently rounded, with approximately 46px-high main controls. Inputs have visible borders and focus outlines.
+Notice provides information, success, warning, and error tones. EmptyState provides honest unavailable content. No new modal, data table, or dropdown workflow is introduced solely for styling; future versions must reuse these tokens. Existing search and management actions remain disabled.
 
-Preserve labels, keyboard access, required/optional indications, and clear disabled states. Working validation and server-error handling are planned with the backend; the current login and check-in interactions are prototypes.
+## Spacing, shape, and surfaces
 
-## Public website layout
+Use the existing 8/16/24/32/48/80px spacing rhythm. Major landing sections use responsive Tailwind section padding (80px mobile, 112px desktop); workspace padding remains compact. Inputs and buttons have a 46?48px minimum height; navigation has at least 44px touch targets. Controls and panels use 4px theme radii. Preserve fluid grids at the existing breakpoints rather than fixed-width forms.
 
-The homepage has branded navigation, a church photograph, a welcome invitation, About, Ministries, Activities, visit details, and a contact footer. Main actions lead to visit information and visitor check-in. The current image is `/images/church-hero.png`; logo and photograph have fallback behavior. The README uses this same PNG asset path.
+Panels use a single thin default border and no decorative shadow. Strong borders identify inputs; subtle borders divide content. Header elevation is slight. Button bevels use small inset highlights and offset soft shadows derived from theme colors. Hero shadow and photographic overlays consume theme colors as well.
 
-## Admin dashboard layout
+## Public composition
 
-Desktop uses a left sidebar, top bar, summary strip, attendance/activity panels, and workspace links. Missing values are shown as unavailable. Financial totals are absent. Planned navigation labels do not imply completed modules or approved scope. The dashboard currently remains an unauthenticated preview.
+Header overlays the hero without a visible top-state rule, then becomes translucent beige on scroll. The hero keeps the supplied sanctuary image, top/bottom forest gradients, natural center, and lower white Georgia welcome text. Our Foundation uses ivory; Worship Together pairs the photo with an evergreen schedule panel; the visit invitation uses beige; the footer has a deep forest gradient. Keep exact approved mission, values, schedule, location, verse, and Facebook link.
 
-## Responsive guidelines
+Light heading gradients are vertical, white through 80% and sage in the final 20%. On ivory/beige use the dark counterpart for contrast. The hero is plain white, not gradient text. Reduced motion suppresses animation. Section content is visible before JavaScript enhancement, and closed mobile navigation is inert.
 
-- At 1200px and below, dashboard panels stack.
-- At 1000px and below, public navigation becomes a menu and dashboard metrics use two columns.
-- At 760px and below, public sections stack and the admin sidebar becomes a menu below a mobile header.
-- Keep readable spacing, visible keyboard focus, image alternatives, and reduced-motion support.
-- Preserve Escape-to-close and focus return in menu disclosures. Check narrow-screen overflow when adding working forms or tables.
+## Operational composition
 
-## Frontend polish
+Dashboard, members, administrator attendance, giving, reports, settings and login consume the same brand palette and controls. Keep flat neutral panels, readable sans-serif data and green active navigation. Public check-in is excluded from the current release.
 
-Heading sizes now use shared CSS tokens across public sections, forms, and workspace pages; see the heading scale below. Public typography remains PT Serif; workspace typography remains DM Sans. Supporting text widths, form notices, disabled hover states, and narrow-screen controls are aligned. Check-in uses shared fields/buttons and a labelled choice group; completion moves keyboard focus to its heading. Existing color tokens are unchanged. Manual browser review remains with the project owner.
+## Verification and limits
 
-## Implemented design-system reference
+TypeScript and production build pass. Automated source scanning rejects raw hex/RGB/HSL colors in src and index.html; all authored color literals are centralized in the Tailwind theme. CSS transparent/currentColor/system forced-colors values and Tailwind's built-in black for shadows are intentional platform primitives. No ESLint configuration exists. Source and computed palette contrast are reviewed; browser screenshots and interactive responsive checks at 1440/1280/768/390/360px remain pending. External Anton delivery is not verified.
 
-Consolidated from the former root DESIGN.md. The palette comparison above remains the record of differences requiring approval.
+## Revision III ? November 12, 2026
+Primary and inverse surfaces now use jade #023031 via Tailwind tokens. Member and profile initials use the control radius. Dashboard uses 44px metric icons, contrasting ivory/sand welcome actions, compact two-column recent members (one column on narrow phones), stretched paired panels, baseline bar animation with reduced-motion suppression, and PHP line charts with grids and a jade area fill. Rendered responsive and staging verification remain pending; see sprints/revision-iii.md.
 
----
-name: IRM Ministries Cupang
-description: A warm, peaceful and readable church welcome and workspace.
-colors:
-  green: "#3b5842"
-  green-hover: "#304637"
-  gold: "#b58b58"
-  gold-ink: "#806035"
-  ivory: "#f6f2ea"
-  sand: "#e7e1d4"
-  text: "#292d29"
-  muted: "#64645c"
-  line: "#d9d5cb"
-  surface: "#fffefa"
-typography:
-  display:
-    fontFamily: "PT Serif, Georgia, serif"
-    fontSize: "clamp(2.25rem, 1.5rem + 2.5vw, 3.5rem)"
-    fontWeight: 700
-    lineHeight: 1.15
-    letterSpacing: "-0.025em"
-  headline:
-    fontFamily: "PT Serif, Georgia, serif"
-    fontSize: "clamp(1.75rem, 1.25rem + 1.5vw, 2.5rem)"
-    fontWeight: 700
-    lineHeight: 1.25
-    letterSpacing: "-0.02em"
-  workspace-title:
-    fontFamily: "DM Sans, sans-serif"
-    fontSize: "clamp(1.75rem, 1.5rem + .75vw, 2rem)"
-    fontWeight: 600
-    lineHeight: 1.25
-    letterSpacing: "-0.025em"
-  title:
-    fontFamily: "DM Sans, sans-serif"
-    fontSize: "1.125rem"
-    fontWeight: 600
-    lineHeight: 1.2
-  body:
-    fontFamily: "DM Sans, sans-serif"
-    fontSize: "1rem"
-    fontWeight: 400
-    lineHeight: 1.6
-  label:
-    fontFamily: "DM Sans, sans-serif"
-    fontSize: "0.9375rem"
-    fontWeight: 600
-    lineHeight: 1.6
-rounded:
-  control: "3px"
-  panel: "4px"
-spacing:
-  space-1: "0.5rem"
-  space-2: "1rem"
-  space-3: "1.5rem"
-  space-4: "2rem"
-  space-5: "3rem"
-  space-6: "5rem"
-components:
-  button-primary:
-    backgroundColor: "{colors.green}"
-    textColor: "white"
-    rounded: "{rounded.control}"
-    padding: "0.65rem 1.3rem"
-    typography: "{typography.label}"
-  button-primary-hover:
-    backgroundColor: "{colors.green-hover}"
-  button-secondary:
-    backgroundColor: "transparent"
-    textColor: "{colors.text}"
-    rounded: "{rounded.control}"
-    padding: "0.65rem 1.3rem"
-    typography: "{typography.label}"
-  button-quiet:
-    backgroundColor: "transparent"
-    textColor: "{colors.green}"
-    rounded: "{rounded.control}"
-    padding: "0.65rem 1.3rem"
-    typography: "{typography.label}"
-  field:
-    backgroundColor: "white"
-    textColor: "{colors.text}"
-    rounded: "{rounded.control}"
-    padding: "0.7rem 0.8rem"
-    typography: "{typography.body}"
-  workspace-panel:
-    backgroundColor: "{colors.surface}"
-    rounded: "{rounded.panel}"
-    padding: "1.5rem"
-  workspace-nav-active:
-    backgroundColor: "{colors.green}"
-    textColor: "white"
-    rounded: "{rounded.control}"
-    padding: "0.6rem 0.75rem"
----
+## Revision IV — November 12, 2026
 
-# Design System: IRM Ministries Cupang
+Dashboard vertical attendance and giving charts now use Recharts 3.10.1, with jade flat bars, integer attendance axes, PHP giving axes, horizontal grids, hover/keyboard tooltips and motion that respects reduced-motion preferences. Giving plot height is 380px desktop/tablet and 320px mobile; X ticks share the plotted points' scale and permanent values are removed. Existing compact horizontal report breakdowns remain. Four metric cards use stretched 76px-wide icon backgrounds and 56px icons (72/52px mobile). Recent Members always has two columns, with row-right status on desktop and Active badges hidden on mobile. Monthly Visitors counts member-form registrations marked visitor with added_on in the current Manila month, regardless of attendance. See [Revision IV delivery and browser evidence](sprints/revision-iv.md). No hosted changes were performed.
 
-## Overview
+## Member profile modal — November 12, 2026
 
-**Creative North Star: "A Warm Welcome"**
+Member viewing is now a modal over the originating directory/dashboard, using the existing native dialog component and a 6px blurred backdrop. Remove the standalone profile page composition and back link. Preserve group-colored first/last initials with a darker matching border, full member information and edit/archive actions. Editing uses the existing form modal, with one active dialog and focus restoration. Direct profile URLs open the same viewer over Members. Local Edge checks at 1440/390px verified layout, blur, same-page opening, edit/cancel, Escape, focus restoration and direct-link closure with fictional records; no browser errors were observed.
 
-Welcoming, peaceful and accessible, the system pairs warm paper tones with forest-green actions and readable typography. Refined serif public headings and clean sans-serif workspace text create a shared identity at different densities.
+## Group cards and row viewing — November 12, 2026
 
-Controls are restrained, with minimal borders and no decorative shadows. Preserve the supplied church identity and keep unavailable information legible and honest. Avoid SaaS clutter and excess animation.
+Group cards replace the color dot with a group-colored rounded count badge at top left. The title and active-member total sit to its right; up to four member initials previews appear below. At phone widths, cards stay in two columns with a square aspect ratio, count above title/active total, at most two avatar previews and an accurate remaining-member count. The whole phone card links to the filtered directory. Empty groups retain their zero count and no-members message. Local Edge checks at 1440/768/390/360px confirmed no horizontal overflow, four/two avatar limits, and 173px/158px square cards at 390/360px. Screenshots were visually inspected.
 
-**Key Characteristics:**
-- Warm tonal surfaces and forest-green actions.
-- Readable serif headings and practical sans-serif controls.
-- Calm spacing, restrained edges and visible keyboard focus.
-- Original identity assets with graceful fallbacks.
+Connected member rows open the shared profile modal on double click, Enter or Space, excluding embedded interactive controls. Dismissal restores focus to the row. Existing action-menu viewing remains. Local Edge double-click/focus-restoration checks and regression tests pass; no data queries or hosted resources changed.
 
-## Colors
+## Mobile controls and service attendance — November 12, 2026
 
-Warm ivory and sand support a muted forest and gold palette; frontmatter values are normative.
+Member directory: mobile hides Reload members; group/status/reset controls share a single line below search. Reset uses a named icon. Select arrows have inset padding throughout the admin UI, with native forced-color fallback. Member contact cells never wrap and mobile table text is 12px.
 
-### Primary
-- **Forest green:** primary actions, active workspace navigation, icons and the public About surface; the deeper green is the action hover state.
+Attendance list: remove notice and refresh action; add month and four-digit year filters with reset. A month chosen without a year selects the current Manila year. Live filtered reads remain server-paginated through existing services/member/attendance tables, with exact totals and attendance counts limited to selected service IDs; default unfiltered reads retain the existing RPC. No schema/hosted changes. Date and AM/PM time share a cell, Open uses a jade action and a compact icon on mobile, and row double-click/Enter/Space opens the service.
 
-### Secondary
-- **Muted gold:** the accent primitive. **Gold ink** supplies readable secondary-action borders, pending labels, public active links and focus outlines.
+Service roster: heading Sunday Service with date/AM-PM time below; no refresh or Philippine-time label. Back icon and Export share the navigation line. The present/member total is highlighted in jade; member group badges are removed from rows. Saving uses an indeterminate green fill behind the row with reduced-motion fallback and hidden screen-reader status. Confirmed checkbox values, duplicate-write protection, error handling and filtered exports remain unchanged.
 
-### Neutral
-- **Ivory:** page ground. **Sand:** tonal section bands and quiet hover states.
-- **Warm near-white:** workspace panels. **Charcoal:** main text. **Muted stone:** supporting text. **Soft line:** restrained dividers and panel edges.
+Local Edge fixture checks passed at 1440/390/360px: aligned member filters/reset, hidden mobile reload, 38px select-arrow padding, nowrap contact cells, service filters and row navigation, contained Open action, aligned Back/Export, 6pm/8am formatting, 64px roster rows, actual saving animation and successful confirmed save. Screenshots were visually reviewed; no browser page errors. Test fixtures used fictional records and blocked production requests.
 
-**The Readable Accent Rule.** Use gold ink for small text and focus indicators; preserve forest green for primary action emphasis.
+## Giving and navigation refinement — November 12, 2026
 
-## Typography
+Removed the manual Reload Members, Refresh Groups and Refresh Giving buttons at all viewport sizes. Error/retry controls remain. Sidebar branding groups the logo and IRM Cupang title together, including the mobile drawer.
 
-PT Serif is self-hosted at weight 700, with Georgia and serif fallbacks. DM Sans is self-hosted at weights 400, 500, 600 and 700, with a sans-serif fallback. Font display uses swap; the serif bold and sans regular files are preloaded.
+Giving summary cards have light type-based surfaces matching the existing tag palette (tithes blue, offerings green, love gifts red; total uses the neutral jade surface). Phone metrics stay in two columns as rounded squares and use K/M currency abbreviations; desktop retains full currency values. Date filters and the named clear icon share one row on phones/tablets, with search on its own line. The giving form is arranged as date, giver search/selection, type/method and amount; service search/selection is removed. New records are date-only. Existing service links are preserved if the date is unchanged, and cleared when the user changes the giving date, because linked receipts otherwise inherit the service date. Saved giver selection is controlled so asynchronous options cannot reset its display to Anonymous.
 
-The display and headline roles serve public headings. Workspace titles use the sans title role, scaling from (1.75rem) to (2rem). Panel titles use the smaller sans title; body copy uses the base role, with compact supporting text commonly (0.8125rem–0.9375rem). Public section introductions reach (1.0625rem) and (65ch); empty-state copy stops at (45ch). The hierarchy uses explicit role sizes and responsive clamps, rather than a fixed mathematical ratio.
+Local Edge verification with the real admin layout and fictional repositories passed at 1440/768/390/360px: four distinct light metric surfaces, 173px/158px square phone cards, compact amounts, aligned date filters/clear action, adjacent drawer logo/title, writable giving dates, no service options and the correct saved giver. Screenshots were visually inspected. Production requests were blocked; no hosted records, schema or authentication settings changed.
 
-**The Two Voices Rule.** Keep the readable serif for public invitation and identity; use the clean sans for administration, controls and supporting text.
+## Reporting and mobile export dock — November 12, 2026
 
-## Layout
+Access checking now includes a visible Lucide spinner and the existing status text; reduced motion keeps a static indicator. Giving's Total Giving card uses the existing medium jade token with ivory text.
 
-The shared spacing rhythm runs from space-1 through space-6. Public content is centred in a (1280px) container with (48px) desktop side gutters and (20px) mobile gutters. Public navigation has its own (1490px) maximum. Public section spacing is generous; administration uses compact grouped controls and flat metric columns.
+On phones (up to 640px), admin exports move to the shared header row beside the hamburger. Pages with one export retain its direct control; Reports collects its four export actions under a single top-right Export menu to prevent overflow. Desktop/tablet exports keep their original positions. Settings Download Backup uses the same mobile dock. The dock preserves each export's filters, callbacks, busy/error handling and menu semantics.
 
-The workspace uses a (260px) sticky sidebar and content capped at (1400px), with (2.5rem) desktop padding. At (1200px), the dashboard panels stack. At (1000px), the sidebar narrows to (230px), metrics become two columns, and public navigation becomes a disclosure. At (760px), public content grids stack; the sidebar becomes a disclosed navigation region below a mobile header, content padding becomes (1.75rem 1.25rem), and panel padding becomes (1.25rem). The photograph has an additional (1800px) wide-screen rule. Surface composition and interaction priorities belong in `.impeccable/surfaces/`.
+Reports uses light colored compact-value metrics, with two square columns on phones. Type/method breakdowns use Recharts pie charts with legends only for positive totals and exact PHP hover/focus values. The weekly giving line chart comes before attendance in the second paired row; paired panels stretch equally. Faithful Attendees is a separate bottom table with internal scrolling. Its UI data is no longer limited to ten people. Monthly PDF export omits the attendee table entirely while retaining summary/chart data.
 
-## Elevation & Depth
+Weekly giving uses Monday-Sunday calendar weeks clipped to the selected Manila month, zero filled; values aggregate in minor units before returning chart values. Existing reporting RPCs remain unchanged; frontend enrichment reads existing administrator-only giving and attendance/member/service relationships in pages of 500. Attendance ranking deduplicates services and excludes future service dates consistently with the existing report. No schema or hosted changes were needed.
 
-The implementation has no box shadows. Depth comes from ivory, sand and near-white tonal layering, forest-green bands and thin dividers. Panels remain flat at rest and on hover.
-
-**The Flat Surface Rule.** Use tonal separation and restrained lines instead of decorative shadow stacks.
-
-## Shapes
-
-Controls have gently softened rectangular corners; panels are only slightly rounder. Fields and panels use thin solid borders. Avoid pill-shaped replacements for the established rectangular actions. Photography and broad public sections keep straight edges.
-
-## Components
-
-### Buttons
-
-Quietly confident rectangular controls. Primary actions use forest green and white; secondary actions use a gold-ink border; quiet actions use a soft-line border and green text. Shared controls have a (46px) minimum height. Secondary and quiet hover states use sand. Background and color transitions last (160ms ease-out); disabled buttons have (0.55) opacity and a not-allowed cursor.
-
-### Cards / Containers
-
-Near-white workspace panels have a thin soft-line border and the panel radius and padding tokens. Metric summaries use open columns separated by thin rules rather than individual cards.
-
-### Inputs / Fields
-
-White fields have a (46px) minimum height, a (1px solid #a9aa9f) border and the shared control radius. Placeholders use muted text and the caret is green. The compact period select uses near-white, a soft-line border, a (40px) minimum height and (0.5rem 0.65rem) padding. No custom error-state vocabulary is established.
-
-### Navigation
-
-Public links use medium sans text; hover and current states use gold ink with a bottom rule. Workspace links have a (44px) minimum height, sand hover and forest-green active fill with white semibold text. Planned destinations remain labelled text. Both mobile disclosures expose expanded state, close on Escape and restore focus to the toggle.
-
-### Empty States
-
-Centre a thin-stroke green SVG icon (30px), a sans semibold title (1.0625rem), and muted copy (0.9375rem). Use a (0.8rem) gap and ample breathing room; explain what is unavailable without supplying invented records.
-
-### Identity and Photography
-
-Preserve the supplied logo source and its proportions; the persistent text brand remains when the logo fails. Use the original church photograph, fully contained on its sand band, with meaningful alternative text and a labelled fallback. Do not replace it with generated scenery or infer church facts from imagery.
-
-### Focus and Motion
-
-Interactive elements receive a gold-ink (3px solid) focus outline offset by (4px); the dark footer uses a lighter outline. Keep skip links keyboard-visible. Reduced-motion preference removes transition and animation duration. No entrance-animation system is established.
-
-## Do's and Don'ts
-
-### Do:
-- **Do** preserve the supplied logo and original church photograph with their graceful fallbacks.
-- **Do** use visible keyboard focus, labelled controls and readable supporting text.
-- **Do** explain pending details and unavailable records honestly.
-- **Do** separate content with space, tonal surfaces and restrained dividers.
-
-### Don't:
-- **Don't** add SaaS clutter, decorative shadow stacks or excess animation.
-- **Don't** replace the established serif and sans pairing with display novelty.
-- **Don't** fabricate church facts, records or financial figures.
-
-<!-- Documentation records the implemented system; it does not assert that build, raster-provenance or visual-fidelity gates have passed. -->
-
-## Heading consistency refinement
-
-Shared CSS size tokens define the hierarchy: public hero 36?56px, public section headings 28?40px, form/workspace page titles 28?32px, subsection headings 20px, and panel/empty-state headings 18px (at the default 16px root size). PT Serif remains the public/form heading family; DM Sans remains the workspace family. Navigation and footer headings retain their compact contextual roles. Fluid sizes replace conflicting mobile overrides. Manual browser review is delegated to the project owner for this pass.
+Settings panels use equal grid rows at desktop and mobile widths. Local Edge checks with the real admin layout and fictional repositories passed at 1440/768/390/360px: 397px equal desktop pie panels, equal 459px trend panels, 173px/158px phone metric squares, active legend filtering and PHP tooltips, a scrolling 35-person table, equal Settings panel heights, and mobile export alignment on all supported export pages. Screenshots were visually inspected; no page errors or horizontal page overflow. No connected hosted session was exercised. Tests: 280 across 61 files pass; typecheck and production build pass.

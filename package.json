@@ -8,25 +8,48 @@
   },
   "scripts": {
     "dev": "vite",
+    "dev:staging": "node scripts/dev-staging.mjs",
+    "test:staging:browser": "playwright test --config=playwright.staging.config.ts",
     "build": "tsc -b && vite build",
-    "preview": "vite preview"
+    "preview": "vite preview",
+    "test": "vitest run",
+    "test:watch": "vitest",
+    "typecheck": "tsc --noEmit --incremental false && tsc -p e2e/tsconfig.json",
+    "test:e2e": "playwright test",
+    "test:e2e:ui": "playwright test --ui",
+    "test:e2e:report": "playwright show-report",
+    "typecheck:runtime": "tsc --noEmit --allowImportingTsExtensions --module esnext --moduleResolution bundler --target ES2020 --lib ES2020,DOM --strict --skipLibCheck supabase/functions/user-management/runtime.d.ts supabase/functions/user-management/handler.ts supabase/functions/user-management/index.ts"
   },
   "dependencies": {
     "@supabase/supabase-js": "^2.119.0",
+    "@tanstack/react-query": "^5.107.1",
     "@vitejs/plugin-react": "^4.3.4",
+    "jspdf": "^4.2.1",
     "lucide-react": "^0.468.0",
     "react": "^18.3.1",
     "react-dom": "^18.3.1",
-    "react-router-dom": "^6.28.1",
-    "typescript": "~5.6.2",
-    "vite": "^5.4.11"
+    "react-hook-form": "^7.91.0",
+    "react-hot-toast": "^2.6.1",
+    "react-is": "18.3.1",
+    "react-router-dom": "7.18.5",
+    "recharts": "3.10.1",
+    "typescript": "~5.6.2"
   },
   "devDependencies": {
+    "@electric-sql/pglite": "^0.5.16",
+    "@playwright/test": "1.65.1",
+    "@testing-library/jest-dom": "^6.9.1",
+    "@testing-library/react": "^16.3.3",
+    "@testing-library/user-event": "^14.6.9",
+    "@types/node": "^24.19.2",
     "@types/react": "^18.3.12",
     "@types/react-dom": "^18.3.1",
     "autoprefixer": "^10.4.20",
+    "jsdom": "^26.1.0",
     "postcss": "^8.4.49",
     "supabase": "^3.1.0",
-    "tailwindcss": "^3.4.16"
+    "tailwindcss": "^3.4.16",
+    "vite": "^6.4.5",
+    "vitest": "^5.1.0"
   }
 }

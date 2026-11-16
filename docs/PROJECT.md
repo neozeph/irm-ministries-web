@@ -1,6 +1,28 @@
 # IRM Ministries Cupang
 
-Status: **Frontend prototype; backend features planned.** Reviewed November 10, 2026.
+Source review handoff: [P3-12](reports/P3_12_SOURCE_SCOPE_REVIEW.md) proposes an exact 374-path integrated commit selection, with generated/local/unrelated artifacts excluded. The user will push. No stage/commit/push or production approval has occurred.
+
+November 16 PM review: [P3-11](reports/P3_11_PM_STAGING_REVIEW.md) explains empty local staging as zero business records and verifies that active non-operator administrators share read/edit permissions. Current checks: 384 tests, 21 browser scenarios, typechecks/build passed. Proceed to source/CI scope review with recorded staging limits; no permission fix, production access or release approval is implied.
+
+November 16 email acceptance: [P3-10](reports/P3_10_STAGING_EMAIL_ACCEPTANCE.md) passes controlled live invite/resend, cooldown, recorded idempotent results and cancellation with an inactive account. The user confirmed both Gmail messages and correct branding. Recovery-email delivery and successful hosted reissue of the prior recipient remain untested. PM staging sign-off and hosted CI are still open. Production HOLD.
+
+Current reissue update: [P3-08](reports/P3_08_REISSUE_IMPLEMENTATION.md) implements audited failed-invitation reissue and applies migration 011 plus function version 2 to disposable staging only. Brevo host/rate settings are verified and credentials are user-reported corrected. The approved [P3-09 recovery](reports/P3_09_SCOPED_SMTP_RECOVERY.md) is applied: the failed SMTP attempt is reconciled with audit history preserved. Successful live delivery/resend remains open. Earlier counts/deployment notes below are historical. Production HOLD.
+
+Roadmap continuation: [P3-07 release-review preparation](reports/P3_07_RELEASE_REVIEW_PLAN.md) records the candidate source inventory and remaining gates. Resolve the provider-rejected controlled invitation and complete live resend, then obtain PM staging sign-off before source/hosted-CI and operational release review. Production remains HOLD.
+
+Current staging status, November 15: [P3-06](reports/P3_06_STAGING_ACCEPTANCE.md) completed configuration and core hosted/API/manual User Management checks on the separate staging project. The supplied second recipient was provider-rejected before account creation. Live resend remains blocked pending delivery diagnosis and approved retry/reissue. Production remains HOLD.
+
+Staging update, November 15: [P3-05 database initialization](reports/P3_05_STAGING_DATABASE_EXECUTION.md) completed the approved schema setup on the separate staging project and verified baseline access grants. Next is staging Edge Function configuration/deployment review, followed by controlled account acceptance tests. Production HOLD remains.
+
+PM follow-up, November 15: [P3-03 local review corrections](reports/P3_03_LOCAL_REVIEW_CORRECTIONS.md) adds unapplied migration 010, failed-logout privacy, stricter E2E contracts and runtime CI checks. [P3-04](reports/P3_04_ROUTER_AND_CLEAN_CI.md) addresses the Router advisories and clean local CI verification. Next is PM review of that evidence and a separate staging decision. Production HOLD remains.
+
+## Approved User Management policy and local implementation — November 15, 2026
+
+Only a privately designated, currently active System Operator may invite/resend/cancel or activate/deactivate administrators. Other active administrators may view a narrow paged account list; list email visibility is not approved, so no email is returned. All activated accounts remain trusted administrators with existing permissions; no Treasurer/Leader/Pastor/Secretary roles or MFA changes are introduced. The local `/admin/users` feature, service-only Edge boundary and forward migration `20261115000900_user_management.sql` implement this policy locally. Provider request success, invitation acceptance and explicit activation are separate. Self-deactivation remains blocked pending a separate decision. Deactivation denies subsequent protected database requests but does not revoke provider sessions; cancellation blocks application acceptance/activation, not already emailed provider links. Historical proposals and priority-only notices below are superseded for this scope. Separate staging deployment and migrations are documented in P3-06; production remains HOLD. See [implementation, bootstrap, limitations and staging handoff](reports/USER_MANAGEMENT_IMPLEMENTATION.md).
+
+Current scope decision — November 15, 2026: **Public visitor/member check-in is removed from the current release and is not available. Administrator attendance is retained. UM-01 is locally implemented, pending PM review and isolated staging acceptance. The local E2E foundation is implemented; hosted verification is pending. Role permissions require an approved backend enforcement model. Public content management remains separate. Production remains HOLD.** See [roadmap and proposal](reports/P1_03_CHECKIN_REMOVAL_USER_MANAGEMENT.md) and [E2E foundation report](reports/P3_01_E2E_TESTING_FOUNDATION.md).
+
+Historical implementation notes below were reviewed November 10, 2026; use the current audit and subsequent P1 reports for implementation evidence.
 
 ## Overview and purpose
 
@@ -9,7 +31,7 @@ Build a welcoming public church website and a simple Church Management System (C
 ## Main objectives
 
 - Publish accurate church information, schedules, activities, location, and contact details.
-- Offer visitor check-in with clear privacy information.
+- Provide public church information without public check-in or attendance submission.
 - Keep membership organized, with exactly one primary category per member.
 - Record attendance and giving accurately and provide useful reports.
 - Protect personal and financial information and retain an audit history.
@@ -18,7 +40,7 @@ Build a welcoming public church website and a simple Church Management System (C
 
 | User | Intended access |
 | --- | --- |
-| Public visitors and church members | Public information and check-in; no account required |
+| Public visitors and church members | Public information only; no account required and no public check-in |
 | Invited, authorized administrators | Private dashboard and approved management functions |
 
 Members do not need system accounts. Being a member does not grant dashboard access.
@@ -29,7 +51,7 @@ React, Vite, TypeScript, React Router, Tailwind CSS, and Lucide icons are presen
 
 ## Scope
 
-The public homepage and administration layouts exist. Login, check-in, management modules, reports, and settings are prototypes or placeholders. Database persistence, authentication, enforced permissions, website content management, and administrator management are planned. See [Requirements](REQUIREMENTS.md) for feature status.
+The public homepage and connected administrator modules exist. Public check-in is excluded from the current release. User Management is prioritized for policy review before implementation; public content management remains separate. See [Requirements](REQUIREMENTS.md) and the [current audit](reports/PROJECT_CURRENT_STATE_AUDIT.md), qualified by subsequent P1 reports, for feature evidence.
 
 ## Out of scope for the initial system
 

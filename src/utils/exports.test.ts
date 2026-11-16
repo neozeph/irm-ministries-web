@@ -1,0 +1,35 @@
+import { expect, it } from "vitest";
+import { csvText, makePdf } from "./exports";
+import { readFileSync } from "node:fs";
+it("escapes CSV cells, unicode, newlines and spreadsheet formula input", () => {
+  const csv = csvText({
+    title: "Test",
+    filename: "test",
+    headers: ["Name"],
+    rows: [['José "Santos"\nJr.'], ["=SUM(A1)"]],
+  });
+  expect(csv).toContain('"José ""Santos""\nJr."');
+  expect(csv).toContain('"\'=SUM(A1)"');
+});
+it("generates a real multipage PDF with a local Unicode font and long wrapped rows", async () => {
+  const font = readFileSync("public/fonts/dm-sans-0.ttf").toString("base64");
+  const blob = await makePdf(
+    {
+      title: "IRM Ministries",
+      filename: "test",
+      headers: ["Name", "Amount"],
+      rows: Array.from({ length: 100 }, () => [
+        "José Santos — attendance sheet",
+        "₱100.00",
+      ]),
+    },
+    font,
+  );
+  expect(blob.type).toBe("application/pdf");
+  expect(blob.size).toBeGreaterThan(5000);
+});
+
+it("generates a summary/chart-only PDF without an empty attendee table",async()=>{
+ const blob=await makePdf({title:"Monthly report",filename:"report",headers:[],rows:[],summary:["Total Giving: PHP 200000.00"],charts:[{title:"Weekly Giving",data:[{label:"1-7 Nov",value:200000}],money:true}]},readFileSync("public/fonts/dm-sans-0.ttf").toString("base64"));
+ expect(blob.type).toBe("application/pdf");expect(blob.size).toBeGreaterThan(1000);
+});
