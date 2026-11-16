@@ -2,13 +2,17 @@
 node_modules/
 dist/
 coverage/
+playwright-report/
+test-results/
 *.tsbuildinfo
 
 # Local environment and credentials (keep the setup template)
 .env
 .env.*
 !.env.example
+!.env.staging.example
 /.aws/
+/.staging/
 
 # Local AI tools, installed skills, hooks, and design-tool artifacts
 /.agents/

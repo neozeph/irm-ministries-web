@@ -1,0 +1,32 @@
+import { getSupabase } from "./supabase";
+import { accountStates, type AccountPage, type UsersRepository } from "../features/users/types";
+
+// Local forward-migration contract only. Do not claim generated hosted schema parity.
+type PendingRpc = (name: "list_admin_accounts" | "confirm_admin_invitation", args?: Record<string, unknown>) => Promise<{ data: unknown; error: unknown }>;
+const rpc = (name: Parameters<PendingRpc>[0], args?: Record<string, unknown>) =>
+  (getSupabase().rpc as unknown as PendingRpc)(name, args);
+export async function confirmAdminInvitation() {
+  const r = await rpc("confirm_admin_invitation");
+  if (r.error || typeof r.data !== "boolean") throw new Error("Invitation acceptance could not be confirmed. Reopen setup to retry; your account was not activated.");
+}
+export const usersRepository: UsersRepository = {
+  async list(f) {
+    const r = await rpc("list_admin_accounts", { p_search: f.search, p_status: f.status, p_page: f.page, p_size: 10 });
+    const p = r.data as AccountPage | null;
+    if (r.error || !p || !Array.isArray(p.rows) || !Number.isInteger(p.total) || p.total < 0 || !Number.isInteger(p.page) || p.page < 1 || typeof p.operator !== "boolean" ||
+      p.rows.some(a => !a || typeof a.id !== "string" || typeof a.display_name !== "string" || typeof a.is_active !== "boolean" ||
+        !accountStates.includes(a.state) || typeof a.created_at !== "string" || typeof a.updated_at !== "string" ||
+        !(a.invitation_id === null || typeof a.invitation_id === "string") || !(a.invitation_revision === null || typeof a.invitation_revision === "string") ||
+        !(a.last_operation == null || ["pending", "succeeded", "failed", "reconciliation"].includes(a.last_operation))))
+      throw new Error("Administrator accounts unavailable. Verify the reviewed User Management migration before retrying.");
+    // Explicit allowlist: even an unexpected server field cannot enter the view/cache.
+    return { total: p.total, page: p.page, operator: p.operator, rows: p.rows.map(a => ({ id: a.id, display_name: a.display_name, is_active: a.is_active,
+      state: a.state, invitation_id: a.invitation_id, invitation_revision: a.invitation_revision, last_operation: a.last_operation ?? null, created_at: a.created_at, updated_at: a.updated_at })) };
+  },
+  async command(c) {
+    const r = await getSupabase().functions.invoke("user-management", { body: c });
+    if (r.error || !["succeeded", "failed", "reconciliation"].includes(r.data?.status))
+      throw new Error("Operation could not be confirmed. Reload accounts before retrying; do not submit another invitation blindly.");
+    return r.data.status;
+  },
+};

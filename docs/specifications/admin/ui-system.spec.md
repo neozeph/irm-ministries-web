@@ -1,0 +1,11 @@
+# Complete UI system refinement
+
+Reference: owner-supplied church-management screenshots 210–229 and complete refinement brief. Adopt compact fixed navigation, aligned page actions, generous readable rows, two-column forms, balanced summaries and clear surfaces. Preserve IRM green/sand palette, Anton headings and DM Sans body. Do not copy blue/dark theme, 3D/glows, fabricated statistics, sample identity/content, backup controls, or unimplemented financial/group CRUD.
+
+Shared contracts: centralized radii/spacing/control-height/elevation/type tokens, consistent status mapping, toolbar layout, panel heading/action structure, optional DataTable pagination with accessible counts/controls and reset on filter changes. Existing modal/menu/ref/form semantics persist. Apply common control styling to public/login pages while preserving public page composition and factual content.
+
+Dashboard: connected member data only, compact actionable introduction, four restrained summaries, responsive category/recent panels and member avatars. No invented attendance/giving charts. Members: searchable name/contact/address, group/status filters, preserved CSV/menu/modals/deletion, paginated table. Reports/Giving: shared tables/toolbars/pagination and compact supported totals; maintain live/demo separation. Attendance: aligned session actions, tables, review/history sections and modals; preserve all workflow logic. Settings: consistent read-only information sections without fake editing/backup actions.
+
+Groups: read-only overview of the five approved primary membership groups from the authorized Members query, with total/active counts and links to group-filtered Members. No new table, group creation, leadership claims or fellowship model. All statuses contribute to totals; active counts exclude other statuses. Guard the new route under existing AdminGuard.
+
+Tests before/alongside: pagination bounds, filter resets, search across current contact fields, groups zero/count/link/error states, shared status semantics, existing navigation/drawer/modal/menu/member/attendance behavior. Full suite/typecheck/build. Verify representative desktop/mobile rendering using fictional injected repositories; do not use passwords, hosted writes or private browser data.

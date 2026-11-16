@@ -1,0 +1,8 @@
+# Sparse staging configuration. Copy into an isolated workdir's supabase/config.toml.
+# Never push the repository's full local config as a substitute for this file.
+project_id = "irm-ministries-staging"
+
+[auth]
+site_url = "http://localhost:5173"
+additional_redirect_urls = ["http://localhost:5173/admin/setup", "http://localhost:5173/admin/reset-password"]
+enable_signup = false

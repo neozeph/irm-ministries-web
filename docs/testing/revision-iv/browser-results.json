@@ -1,0 +1,129 @@
+{
+  "results": [
+    {
+      "width": 1440,
+      "overflow": false,
+      "columns": "307px 307px",
+      "activeStatus": "block",
+      "iconHeight": 118,
+      "cardHeight": 152,
+      "givingHeight": 380,
+      "pairedHeights": [
+        440,
+        440
+      ],
+      "labelPointAlignment": [
+        true,
+        true,
+        true,
+        true,
+        true,
+        true
+      ],
+      "memberRows": 10
+    },
+    {
+      "width": 1024,
+      "overflow": false,
+      "columns": "453px 453px",
+      "activeStatus": "block",
+      "iconHeight": 118,
+      "cardHeight": 152,
+      "givingHeight": 380,
+      "pairedHeights": [
+        440,
+        440
+      ],
+      "labelPointAlignment": [
+        true,
+        true,
+        true,
+        true,
+        true,
+        true
+      ],
+      "memberRows": 10
+    },
+    {
+      "width": 768,
+      "overflow": false,
+      "columns": "325px 325px",
+      "activeStatus": "block",
+      "iconHeight": 118,
+      "cardHeight": 152,
+      "givingHeight": 380,
+      "pairedHeights": [
+        440,
+        440
+      ],
+      "labelPointAlignment": [
+        true,
+        true,
+        true,
+        true,
+        true,
+        true
+      ],
+      "memberRows": 10
+    },
+    {
+      "width": 390,
+      "overflow": false,
+      "columns": "144px 144px",
+      "activeStatus": "none",
+      "iconHeight": 102,
+      "cardHeight": 136,
+      "givingHeight": 320,
+      "pairedHeights": [
+        403.390625,
+        526.90625
+      ],
+      "labelPointAlignment": [
+        true,
+        true,
+        true,
+        true,
+        true,
+        true
+      ],
+      "memberRows": 10
+    },
+    {
+      "width": 360,
+      "overflow": false,
+      "columns": "129px 129px",
+      "activeStatus": "none",
+      "iconHeight": 102,
+      "cardHeight": 136,
+      "givingHeight": 320,
+      "pairedHeights": [
+        403.390625,
+        559.28125
+      ],
+      "labelPointAlignment": [
+        true,
+        true,
+        true,
+        true,
+        true,
+        true
+      ],
+      "memberRows": 10
+    }
+  ],
+  "givingTooltip": "Jul 2026\n₱7,000.00",
+  "attendanceTooltip": "Nov 2, 2026\n15 members attended",
+  "pointerTooltip": "Oct 2026\n₱9,000.00",
+  "tooltipBounds": {
+    "x": 148.19686889648438,
+    "y": 774.890625,
+    "width": 99.203125,
+    "height": 73.59375
+  },
+  "animation": {
+    "entranceHeight": "0.1486",
+    "finalHeight": "115",
+    "reducedHeight": "115"
+  },
+  "errors": []
+}

@@ -1,7 +1,7 @@
 import { useId } from "react";
 import { Download, Search, SlidersHorizontal, type LucideIcon } from "lucide-react";
-import { EmptyState } from "../EmptyState";
-import { Button } from "../ui/Button";
+import { EmptyState } from "../../ui/EmptyState";
+import { Button } from "../../ui/Button";
 
 export function RecordsPanel({ title, icon, emptyTitle, exportable = false }: {
   title: string; icon: LucideIcon; emptyTitle: string; exportable?: boolean;

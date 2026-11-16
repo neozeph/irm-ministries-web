@@ -1,32 +1,101 @@
-import { useState } from "react";
-import { ArrowLeft, LockKeyhole } from "lucide-react";
-import { Link } from "react-router-dom";
+import { useEffect, useState } from "react";
+import { useForm } from "react-hook-form";
+import { Link, useNavigate } from "react-router-dom";
 import { Brand } from "../components/Brand";
-import { Button } from "../components/ui/Button";
-import { TextField } from "../components/ui/TextField";
-import { Notice } from "../components/ui/Notice";
-
+import { Button } from "../ui/Button";
+import { TextField } from "../ui/TextField";
+import { Notice } from "../ui/Notice";
+import { useLogin } from "../features/auth/useLogin";
+import { isLogoutPending, logoutStatus } from "../services/localLogout";
 export function Login() {
-  const [complete, setComplete] = useState(false);
-  return <div className="login-page">
-    <div className="login-nav"><Brand /><Link to="/" className="back"><ArrowLeft size={15} aria-hidden="true" />Public website</Link></div>
-    <main className="login-card">
-      <span className="login-icon"><LockKeyhole aria-hidden="true" /></span>
-      <h1>Welcome back.</h1>
-      <p>Administrator sign-in preview.</p>
-      <Notice>Sign-in is not available yet. Use fictional details only; do not enter a real email address or password.</Notice>
-      <form autoComplete="off" onSubmit={event => {
-        event.preventDefault();
-        event.currentTarget.reset();
-        setComplete(true);
-      }}>
-        <TextField label="Example email address" type="email" placeholder="preview@example.com" autoComplete="off" required />
-        <TextField label="Example password" type="password" placeholder="Use a fictional password" autoComplete="off" required />
-        <Button type="submit" fullWidth>Try sign-in preview</Button>
-        {complete && <Notice live>Preview complete. You have not been signed in. No credentials were sent or stored.</Notice>}
-      </form>
-      <small>Authorized church personnel only.</small>
-    </main>
-    <span className="login-foot">IRM Ministries &middot; Administration preview</span>
-  </div>;
+  const login = useLogin();
+  const [error, setError] = useState("");
+  const navigate = useNavigate();
+  const [logout, setLogout] = useState(logoutStatus);
+  useEffect(() => {
+    const update = () => setLogout(logoutStatus());
+    window.addEventListener('irm:local-logout', update);
+    window.addEventListener('storage', update);
+    return () => { window.removeEventListener('irm:local-logout', update); window.removeEventListener('storage', update); };
+  }, []);
+  const {
+    register,
+    handleSubmit,
+    resetField,
+    formState: { errors, isSubmitting },
+  } = useForm<{ email: string; password: string }>({
+    defaultValues: { email: "", password: "" },
+  });
+  return (
+    <div className="login-page">
+      <div className="login-nav">
+        <Brand />
+        <Link to="/">Public website</Link>
+      </div>
+      <main className="login-card">
+        <h1>Welcome back.</h1>
+        <p>Sign in to your administrator account.</p>
+        {(logout === 'failed' || (logout === 'pending' && !isLogoutPending())) && <Notice live tone="error">Private data cleared on this browser. Provider sign-out could not be confirmed. Sign in again to resume access.</Notice>}
+        <form
+          noValidate
+          onSubmit={handleSubmit(async (values) => {
+            setError("");
+            try {
+              await login.mutateAsync(values);
+              resetField("password");
+              navigate("/admin", { replace: true });
+            } catch {
+              resetField("password");
+              setError(
+                "Unable to sign in. Check your email and password and try again.",
+              );
+            } finally {
+              login.reset();
+            }
+          })}
+        >
+          <TextField
+            label="Email address"
+            type="email"
+            autoComplete="username"
+            {...register("email", {
+              required: "Email is required.",
+              pattern: {
+                value: /^[^\s@]+@[^\s@]+\.[^\s@]+$/,
+                message: "Enter a valid email address.",
+              },
+            })}
+            error={errors.email?.message}
+            required
+          />
+          <TextField
+            label="Password"
+            type="password"
+            autoComplete="current-password"
+            {...register("password", { required: "Password is required." })}
+            error={errors.password?.message}
+            required
+          />
+          {error && (
+            <Notice live tone="error">
+              {error}
+            </Notice>
+          )}
+          <Button
+            type="submit"
+            fullWidth
+            loading={isSubmitting || login.isPending}
+            disabled={logout === 'pending' && isLogoutPending()}
+          >
+            Sign in
+          </Button>
+        </form>
+        <Link to="/admin/forgot-password">Forgot your password?</Link>
+        <small>
+          Invite-only access. Only approved, active administrators may enter.
+        </small>
+      </main>
+      <span className="login-foot">IRM Cupang administration</span>
+    </div>
+  );
 }

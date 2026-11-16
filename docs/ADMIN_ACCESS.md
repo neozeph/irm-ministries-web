@@ -1,8 +1,22 @@
 # Administrator access implementation specification
 
+## Approved User Management policy and local implementation — November 15, 2026
+
+Only a privately designated, currently active System Operator may invite/resend/cancel or activate/deactivate administrators. Other active administrators may view a narrow paged account list; list email visibility is not approved, so no email is returned. All activated accounts remain trusted administrators with existing permissions; no Treasurer/Leader/Pastor/Secretary roles or MFA changes are introduced. The local `/admin/users` feature, service-only Edge boundary and forward migration `20261115000900_user_management.sql` implement this policy locally. Provider request success, invitation acceptance and explicit activation are separate. Self-deactivation remains blocked pending a separate decision. Deactivation denies subsequent protected database requests but does not revoke provider sessions; cancellation blocks application acceptance/activation, not already emailed provider links. Historical proposals and priority-only notices below are superseded for this scope. Nothing is deployed or remotely applied; production remains HOLD. See [implementation, bootstrap, limitations and staging handoff](reports/USER_MANAGEMENT_IMPLEMENTATION.md).
+
+## Historical priority — November 14, 2026 (superseded)
+
+User Management is now the next core priority, replacing the earlier dashboard-invitation deferral as a scheduling decision only. Account listing, invitations/statuses, activation/deactivation and role assignment are not implemented. Invitation/manager authority, last-admin protection and deactivation behavior require PM decisions before any new server permissions or schema work. Trusted administrators only is the initial proposal; Treasurer/Fellowship Leader/Pastor/Secretary permissions remain undefined. Existing password-only policy and active-profile enforcement are unchanged. See [P1-03 assessment, proposal and approval questions](reports/P1_03_CHECKIN_REMOVAL_USER_MANAGEMENT.md).
+## Current owner-approved policy ? November 10, 2026
+
+The owner explicitly requested password-only administrator login after completing invitation setup. Mandatory MFA statements earlier in this document are superseded. Migration 20261110000200 removes the aal2 requirement from the private active-administrator helper; anonymous, missing-profile, inactive-account, profile-write, audit-write, and deletion restrictions remain. Existing authenticator enrollment is retained but is not challenged by the login flow.
+
+The verified owner profile is active. Login now uses Supabase signInWithPassword; AdminGuard verifies the Auth user and current profile before rendering the admin subtree, rechecks on auth events/foreground return, and blocks uncertain access. Sign out is available in the workspace. Invitation setup now completes after setting a password; no authenticator enrollment is required. Member/attendance/giving/report screens still use fictional data, not live database records. Password recovery, hosted end-to-end browser testing, real member repository integration, and release privacy/backup gates remain pending.
+
+
 Status: **PROPOSED — prepared November 10, 2026; implementation and owner decisions pending.**
 
-This milestone prepares administrator access for review. It does not implement authentication, authorize migrations, change hosted settings, or permit real data collection. The application remains an unsecured frontend preview. Git metadata is still unavailable; restore the actual repository before implementation so existing work and migrations can be tracked.
+Owner approval now covers the four-table foundation and the owner as first administrator/trusted project operator. The migration and limited bootstrap template are tested locally; hosted application, authentication flows, and settings remain pending. The frontend remains an unsecured demonstration; real data collection is not permitted. Git is now initialized. This approval does not settle every later invitation, retention, or recovery decision below.
 
 ## Objective and scope
 
@@ -96,7 +110,7 @@ Lost-factor recovery requires the A3 owner and identity-verification procedure. 
 1. Resolve A1–A7 and recover usable Git metadata. Obtain authorized hosted-state inventory without recording credential values.
 2. Review the minimal schema and grants; approve migrations before generating them. Use an isolated Supabase environment for migration and direct API tests.
 3. Implement profile/audit transactions, status lookup, and trusted operator provisioning. Generate database types from the verified schema.
-4. Add focused session/access modules, Auth pages, and the route guard around `src/App.tsx`; connect `src/lib/supabase.ts` and update login/layout behavior. Reuse existing styling and dependencies.
+4. Add focused session/access modules, Auth pages, and the route guard around `src/App.tsx`; connect `src/services/supabase.ts` and update login/layout behavior. Reuse existing styling and dependencies.
 5. Exercise denial and recovery tests before enabling any record-management query. Synchronize REQUIREMENTS.md, SECURITY.md, DATABASE.md, ARCHITECTURE.md, and README.md with verified results.
 
 Expected future additions: versioned `supabase/migrations/`, database-policy tests, trusted provisioning tooling, an Auth state module, route guard, callback/recovery/MFA pages, and focused Auth tests. Exact filenames should follow the implementation review rather than introduce a new framework.
@@ -135,3 +149,23 @@ Checked against official Supabase documentation on November 10, 2026. These refe
 - [Row Level Security](https://supabase.com/docs/guides/database/postgres/row-level-security)
 - [Server-only Auth admin API](https://supabase.com/docs/reference/javascript/admin-api)
 - [Invitation API](https://supabase.com/docs/reference/javascript/auth-admin-inviteuserbyemail)
+
+## Initial database implementation
+
+The four-table migration and first-operator SQL template are implemented and tested in embedded PostgreSQL. See [setup instructions](setup/SUPABASE.md). The owner supplied project reference ypkqhakxndqtmnfwdwqa; the CLI currently requires login. No hosted migration, Auth user, MFA factor, or live frontend connection has been created by this local work. A1 is approved in principle; exact Auth identity is selected during trusted provisioning. Other decisions remain pending where relevant.
+
+## Hosted migration verification ? November 10, 2026
+
+Applied migration 20261110000100 to the owner-confirmed project ypkqhakxndqtmnfwdwqa after confirming the public schema and application migration history were empty. The remote dry run listed only this migration; no seeds, roles, or vault changes were included. All four tables exist with RLS enabled. Exactly five approved categories are present. Members and profiles both contain zero rows. Catalog privilege checks deny anonymous member reads, authenticated profile updates, audit inserts, and member deletion. Generated public-schema types are in src/types/database.generated.ts and the Supabase client uses them.
+
+The first administrator is not provisioned yet. Frontend authentication/MFA, recovery flows, live member queries, and end-to-end hosted policy tests remain pending. The UI still runs demonstration data. Existing local auth config is not evidence of hosted signup/MFA settings.
+
+## Initial invitation setup
+
+The owner-approved first administrator invitation was accepted by Supabase and an inactive profile was inserted through an audited trusted operation. Mailbox delivery has not been verified. Auth site URL is now http://localhost:5173 and the exact setup callback http://localhost:5173/admin/setup is allowlisted; only those two remote settings changed. Hosted TOTP enrollment/verification were already enabled. The setup route verifies the Auth user session, lets the recipient set their own password, and enrolls/challenges TOTP. No passwords, session links, or MFA secrets are logged or committed. The server credential was used only in process memory.
+
+Activation remains pending email acceptance and a verified factor. Login/session guards, live Members integration, password recovery, and hosted end-to-end verification are still pending; admin routes still show demo data. Do not treat this onboarding page as completed administrator access or production readiness. The Supabase client is initialized lazily so missing configuration does not break public pages.
+
+## Complete authenticator removal ? November 11, 2026
+
+Owner requested removal of authenticator setup and verification. Frontend enrollment/challenge code and related browser MFA calls are removed. Password-only login remains. The existing hosted factor must still be removed from the approved administrator in Supabase Authentication; this was not performed because broad secret-key retrieval was rejected by automatic approval review. Removing UI or disabling enrollment does not remove a hosted factor. The reset page explains this remaining operator action instead of requesting a code.

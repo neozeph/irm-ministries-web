@@ -1,0 +1,100 @@
+import { expect, it, vi } from "vitest";
+import { MemoryRouter } from "react-router-dom";
+import { act, render, screen, waitFor, within } from "../../test/render";
+import { useQueryClient } from "@tanstack/react-query";
+import { clearPrivateCache } from "../../services/queryClient";
+import userEvent from "@testing-library/user-event";
+import { UsersPage } from "./UsersPage";
+import type { AccountPage, UsersRepository } from "./types";
+const account = { id: "11111111-1111-4111-8111-111111111111", display_name: "Test Admin", is_active: true, state: "active" as const,
+  invitation_id: null, invitation_revision: null, created_at: "2026-11-01T00:00:00Z", updated_at: "2026-11-01T00:00:00Z" };
+function repository(operator = true): UsersRepository {
+  return { list: vi.fn(async () => ({ rows: [account], total: 11, page: 1, operator })), command: vi.fn(async () => "succeeded" as const) };
+}
+function mount(repo: UsersRepository) { return render(<MemoryRouter><UsersPage repository={repo}/></MemoryRouter>); }
+it("renders loading followed by approved fields and keeps ordinary administrators read-only", async () => {
+  const repo = repository(false); mount(repo);
+  expect(screen.getByRole("status")).toHaveTextContent("Loading administrator accounts");
+  await screen.findByText("Test Admin");
+  expect(screen.getByRole("button", { name: "Invite administrator" })).toBeDisabled();
+  expect(screen.getByRole("button", { name: "Deactivate" })).toBeDisabled();
+  expect(screen.getByRole("link", { name: "Password recovery" })).toHaveAttribute("href", "/admin/forgot-password");
+});
+it("shows an empty state and error with a working retry", async () => {
+  const repo = repository(); vi.mocked(repo.list).mockRejectedValueOnce(new Error("offline")).mockResolvedValue({ rows: [], total: 0, page: 1, operator: false });
+  mount(repo); await screen.findByRole("alert"); await userEvent.click(screen.getByRole("button", { name: "Retry" }));
+  expect(await screen.findByText("No matching administrator accounts.")).toBeInTheDocument();
+});
+it("sends search/status/page filters to the server", async () => {
+  const repo = repository(); mount(repo); await screen.findByText("Test Admin");
+  await userEvent.click(screen.getByRole("button", { name: "Next page" }));
+  await waitFor(() => expect(repo.list).toHaveBeenLastCalledWith({ search: "", status: "", page: 2 }));
+  await userEvent.type(screen.getByLabelText("Search display name"), "Test");
+  await userEvent.selectOptions(screen.getByLabelText("Account status"), "inactive");
+  await waitFor(() => expect(repo.list).toHaveBeenLastCalledWith({ search: "Test", status: "inactive", page: 1 }));
+});
+it("validates invitation and submits only name/email and an idempotency UUID", async () => {
+  const repo = repository(); mount(repo); await screen.findByText("Test Admin");
+  await userEvent.click(screen.getByRole("button", { name: "Invite administrator" }));
+  const dialog = screen.getByRole("dialog", { name: "Invite administrator" });
+  await userEvent.click(within(dialog).getByRole("button", { name: "Send invitation" }));
+  expect(repo.command).not.toHaveBeenCalled();
+  await userEvent.type(screen.getByLabelText("Display name"), "Test Person");
+  await userEvent.type(screen.getByLabelText("Invitation email"), "new@example.test");
+  await userEvent.click(within(dialog).getByRole("button", { name: "Send invitation" }));
+  await waitFor(() => expect(repo.command).toHaveBeenCalledWith({ id: expect.any(String), command: "invite", name: "Test Person", email: "new@example.test" }));
+  expect(await screen.findByText(/Account operation confirmed/)).toBeInTheDocument();
+});
+it("requires confirmation and reason, preserves revision and supports keyboard cancellation", async () => {
+  const repo = repository(); mount(repo); await screen.findByText("Test Admin");
+  await userEvent.click(screen.getByRole("button", { name: "Deactivate" }));
+  expect(screen.getByRole("button", { name: "Confirm" })).toBeDisabled();
+  await userEvent.keyboard("{Escape}"); expect(repo.command).not.toHaveBeenCalled();
+  await userEvent.click(screen.getByRole("button", { name: "Deactivate" }));
+  await userEvent.type(screen.getByLabelText("Deactivation reason"), "Approved removal");
+  await userEvent.click(screen.getByRole("button", { name: "Confirm" }));
+  await waitFor(() => expect(repo.command).toHaveBeenCalledWith({ id: expect.any(String), command: "deactivate", target: account.id, revision: account.updated_at, reason: "Approved removal" }));
+});
+it("uses invitation revision for resend and shows reconciliation honestly", async () => {
+  const repo = repository(); vi.mocked(repo.list).mockResolvedValue({ rows: [{ ...account, is_active: false, state: "provider_accepted", invitation_id: account.id, invitation_revision: "2026-11-02T00:00:00Z" }], total: 1, page: 1, operator: true });
+  vi.mocked(repo.command).mockResolvedValue("reconciliation"); mount(repo); await screen.findByText("Test Admin");
+  await userEvent.click(screen.getByRole("button", { name: "Resend" })); await userEvent.click(screen.getByRole("button", { name: "Confirm" }));
+  await screen.findByText(/Reconciliation required/);
+  expect(repo.command).toHaveBeenCalledWith(expect.objectContaining({ command: "resend", revision: "2026-11-02T00:00:00Z" }));
+});
+it("keeps failed commands visible without automatic retries", async () => {
+  const repo = repository(); vi.mocked(repo.command).mockRejectedValue(new Error("not allowed")); mount(repo); await screen.findByText("Test Admin");
+  await userEvent.click(screen.getByRole("button", { name: "Deactivate" })); await userEvent.type(screen.getByLabelText("Deactivation reason"), "Test reason"); await userEvent.click(screen.getByRole("button", { name: "Confirm" }));
+  await screen.findByRole("alert"); expect(repo.command).toHaveBeenCalledTimes(1); expect(screen.getByRole("dialog")).toBeInTheDocument();
+});
+it("suppresses late account success after the private session cache is cleared", async () => {
+  const repo = repository();
+  let complete!: (result: "succeeded") => void;
+  vi.mocked(repo.command).mockImplementation(() => new Promise(resolve => { complete = resolve; }));
+  function ClearSession() {
+    const client = useQueryClient();
+    return <button onClick={() => clearPrivateCache(client)}>Clear private session</button>;
+  }
+  render(<MemoryRouter><UsersPage repository={repo}/><ClearSession/></MemoryRouter>);
+  await screen.findByText("Test Admin");
+  await userEvent.click(screen.getByRole("button", { name: "Deactivate" }));
+  await userEvent.type(screen.getByLabelText("Deactivation reason"), "Test removal");
+  await userEvent.click(screen.getByRole("button", { name: "Confirm" }));
+  await waitFor(() => expect(repo.command).toHaveBeenCalledTimes(1));
+  await userEvent.click(screen.getByRole("button", { name: "Clear private session" }));
+  await act(async () => { complete("succeeded"); });
+  expect(screen.queryByText(/Account operation confirmed/)).not.toBeInTheDocument();
+});
+
+it('requires a reason and invitation revision for explicit failed-invitation reissue',async()=>{
+ const repo=repository();vi.mocked(repo.list).mockResolvedValue({rows:[{...account,is_active:false,state:'failed',invitation_id:account.id,invitation_revision:'2026-11-15T00:00:00Z',last_operation:'failed'}],total:1,page:1,operator:true});
+ mount(repo);await screen.findByText('Test Admin');await userEvent.click(screen.getByRole('button',{name:'Reissue invitation'}));
+ expect(screen.getByRole('button',{name:'Confirm'})).toBeDisabled();
+ await userEvent.type(screen.getByLabelText('Reissue reason'),'Mail service recovered');
+ await userEvent.click(screen.getByRole('button',{name:'Confirm'}));
+ await waitFor(()=>expect(repo.command).toHaveBeenCalledWith({id:expect.any(String),command:'reissue',target:account.id,revision:'2026-11-15T00:00:00Z',reason:'Mail service recovered'}));
+});
+it('keeps failed-invitation reissue disabled for ordinary administrators',async()=>{
+ const repo=repository(false);vi.mocked(repo.list).mockResolvedValue({rows:[{...account,is_active:false,state:'failed',invitation_id:account.id,invitation_revision:account.updated_at,last_operation:'failed'}],total:1,page:1,operator:false});
+ mount(repo);await screen.findByText('Test Admin');expect(screen.getByRole('button',{name:'Reissue invitation'})).toBeDisabled();expect(repo.command).not.toHaveBeenCalled();
+});
