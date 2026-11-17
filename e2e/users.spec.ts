@@ -1,5 +1,28 @@
 import { test, expect, ids } from './fixtures';
 
+for(const width of [390,1440]) test(`password recovery belongs to account help at ${width}px`,async({page,api})=>{
+ expect(api.commands).toEqual([]);await page.setViewportSize({width,height:900});await page.goto('/admin/users');
+ const help=page.getByRole('region',{name:'Account help'});await expect(help).toBeVisible();
+ await expect(help.getByRole('link',{name:'Password recovery',exact:true})).toHaveAttribute('href','/admin/forgot-password');
+ await expect(page.getByText('Fictional Alex',{exact:true})).toBeVisible();
+ const accounts=await page.getByRole('region',{name:'Administrator accounts',exact:true}).boundingBox();const box=await help.boundingBox();expect(box!.y).toBeGreaterThanOrEqual(accounts!.y+accounts!.height);
+ expect(await page.evaluate(()=>document.documentElement.scrollWidth<=innerWidth)).toBe(true);
+ await help.scrollIntoViewIfNeeded();
+ await help.screenshot({path:`test-results/users-account-help-${width}.png`});
+});
+
+for(const operator of [true,false]) test(`expired invitation renewal requires operator and reason: ${operator}`,async({page,api})=>{
+ api.operator=operator;api.rows.push({id:ids.Other,display_name:'Fictional Expired',state:'expired',is_active:false,invitation_id:ids.Other,invitation_revision:'2026-11-16T00:00:00Z',created_at:'2026-11-15T00:00:00Z',updated_at:'2026-11-15T00:00:00Z',last_operation:'succeeded'});
+ await page.goto('/admin/users');const row=page.getByRole('row',{name:/Fictional Expired/});const action=row.getByRole('button',{name:'Renew invitation',exact:true});
+ if(!operator){await expect(action).toBeDisabled();expect(api.commands).toEqual([]);return;}
+ await action.click();await expect(page.getByRole('button',{name:'Confirm',exact:true})).toBeDisabled();
+ await page.getByLabel('Renewal reason').fill('Recipient ready for setup');await page.getByRole('button',{name:'Back',exact:true}).click();expect(api.commands).toEqual([]);
+ await page.setViewportSize({width:390,height:844});await action.click();await page.getByLabel('Renewal reason').fill('Recipient ready for setup');
+ await page.screenshot({path:'test-results/renew-dialog-mobile.png',fullPage:true});await page.getByRole('button',{name:'Confirm',exact:true}).click();
+ await expect(row).toContainText('provider accepted');expect(api.commands).toEqual([{id:expect.stringMatching(/^[\da-f-]{36}$/),command:'renew',target:ids.Other,revision:'2026-11-16T00:00:00Z',reason:'Recipient ready for setup'}]);
+ await expect(row.getByRole('button',{name:'Activate',exact:true})).toHaveCount(0);
+});
+
 test.beforeEach(async ({ api }) => { expect(api.commands).toEqual([]); });
 for (const access of ['anonymous', 'inactive', 'unapproved'] as const) {
   test(`${access} cannot view accounts`, async ({ page, api }) => {

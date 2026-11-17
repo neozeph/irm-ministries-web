@@ -100,15 +100,15 @@ export function Header() {
           type="button"
           aria-controls="landing-mobile-menu"
           aria-expanded={open}
-          className="flex min-h-11 items-center gap-2 rounded border border-current/40 px-3 text-sm lg:hidden"
+          aria-label={open ? "Close" : "Menu"}
+          className="flex h-11 w-11 shrink-0 items-center justify-center lg:hidden"
           onClick={() => setOpen((value) => !value)}
         >
           {open ? (
-            <X size={19} aria-hidden="true" />
+            <X size={22} aria-hidden="true" />
           ) : (
-            <Menu size={19} aria-hidden="true" />
+            <Menu size={22} aria-hidden="true" />
           )}
-          {open ? "Close" : "Menu"}
         </button>
       </div>
       <MobileNavigation open={open} onClose={closeMenu} />

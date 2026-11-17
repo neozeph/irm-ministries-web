@@ -1,5 +1,11 @@
 # IRM Ministries Cupang
 
+Current staging result: the [P3-14 walkthrough](reports/P3_14_TWO_ADMIN_WALKTHROUGH_PLAN.md) concluded with shared reads/edits, audit attribution, retained B values after A's failed save, read-only account controls, logout and manual denied access after deactivation. Both test accounts remain inactive; four fictional records and audit history are retained. Receipt-link and stale-response evidence limits remain documented. Next is updated source/PR/CI review of the local delta. [P3-15](reports/P3_15_EXPIRED_INVITATION_RENEWAL.md) records staging renewal deployment. Production remains HOLD.
+
+Password recovery result: [P3-13](reports/P3_13_PASSWORD_RECOVERY_ACCEPTANCE.md) records user-confirmed new reset email, password change, new-password sign-in, expected inactive-account denial and final sign-out. Approval remained unchanged. Functional recovery passes; separate metadata/branding and other staging limits remain documented. Next is the fictional two-account business walkthrough plan. Production HOLD.
+
+Post-merge continuation: [P3-13](reports/P3_13_PASSWORD_RECOVERY_ACCEPTANCE.md) prepares controlled password-recovery acceptance. PR #1 merge is verified and source trees match; reset delivery/completion and post-merge main CI remain unverified. No production or account-activation approval is implied.
+
 Source review handoff: [P3-12](reports/P3_12_SOURCE_SCOPE_REVIEW.md) proposes an exact 374-path integrated commit selection, with generated/local/unrelated artifacts excluded. The user will push. No stage/commit/push or production approval has occurred.
 
 November 16 PM review: [P3-11](reports/P3_11_PM_STAGING_REVIEW.md) explains empty local staging as zero business records and verifies that active non-operator administrators share read/edit permissions. Current checks: 384 tests, 21 browser scenarios, typechecks/build passed. Proceed to source/CI scope review with recorded staging limits; no permission fix, production access or release approval is implied.

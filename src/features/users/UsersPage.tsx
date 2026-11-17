@@ -4,7 +4,7 @@ import { Link } from "react-router-dom";
 import { WorkspacePage } from "../../components/workspace/WorkspacePage";
 import { Panel } from "../../ui/Panel";
 import { Modal } from "../../ui/Modal";
-import { Button } from "../../ui/Button";
+import { Button, buttonClasses } from "../../ui/Button";
 import { TextField } from "../../ui/TextField";
 import { SelectField } from "../../ui/SelectField";
 import { TableToolbar } from "../../ui/TableToolbar";
@@ -45,7 +45,6 @@ export function UsersPage({ repository = usersRepository }: { repository?: Users
   return <WorkspacePage connected title="User Management" description="Trusted administrator accounts."
     action="Invite administrator" onAction={() => { setInvite(true); setError(""); }} actionDisabled={!operator || query.isFetching || busy}>
     <p className="field-hint">Only the System Operator can manage accounts. All active accounts have full existing administrator access. Email addresses are not shown in the account list.</p>
-    <p><Link to="/admin/forgot-password">Password recovery</Link></p>
     {message && <p role="status">{message}</p>}
     {error && !invite && !selected && <p role="alert">{error}</p>}
     <Panel title="Administrator accounts">
@@ -55,7 +54,7 @@ export function UsersPage({ repository = usersRepository }: { repository?: Users
           <option value="">All statuses</option>{accountStates.map(s => <option key={s} value={s}>{label(s)}</option>)}
         </SelectField>
       </TableToolbar>
-      {query.isPending ? <p role="status">Loading administrator accounts…</p> : query.isError ? <div role="alert">Administrator accounts unavailable. <Button onClick={() => void query.refetch()}>Retry</Button></div> : !query.data?.rows.length ? <p>No matching administrator accounts.</p> : <>
+      {query.isPending ? <p role="status">Loading administrator accounts…</p> : query.isError ? <div role="alert">Administrator accounts unavailable. Refresh the page to reload accounts.</div> : !query.data?.rows.length ? <p>No matching administrator accounts.</p> : <>
         <DataTable label="Administrator accounts" headers={["Display name", "Status", "Created", "Updated", "Actions"]}>
           {query.data.rows.map(a => <tr key={a.id}>
             <th scope="row">{a.display_name}</th><td>{label(a.state)}{a.last_operation && <small className="field-hint"> Last operation: {a.last_operation}</small>}</td><td>{a.created_at.slice(0, 10)}</td><td>{a.updated_at.slice(0, 10)}</td>
@@ -68,12 +67,18 @@ export function UsersPage({ repository = usersRepository }: { repository?: Users
               </>}
               {a.invitation_id && a.invitation_revision && a.state === "failed" && a.last_operation === "failed" &&
                 <Button variant="quiet" disabled={!operator || busy} onClick={() => select(a, "reissue")}>Reissue invitation</Button>}
+              {a.invitation_id && a.invitation_revision && a.state === "expired" &&
+                <Button variant="quiet" disabled={!operator || busy || ["pending", "reconciliation"].includes(a.last_operation ?? "")} onClick={() => select(a, "renew")}>Renew invitation</Button>}
               {!operator && <span className="field-hint">Operator only</span>}
             </div></td>
           </tr>)}
         </DataTable>
         <Pagination page={query.data.page} total={query.data.total} pageSize={10} onPage={setPage} busy={query.isFetching || busy} label="Administrator accounts"/>
       </>}
+    </Panel>
+    <Panel title="Account help" className="mt-6"
+      action={<Link className={buttonClasses("secondary")} to="/admin/forgot-password">Password recovery</Link>}>
+      <p>Reset your password by email.</p>
     </Panel>
     {invite && <Modal open title="Invite administrator" busy={busy} onClose={() => setInvite(false)}>
       {error && <p role="alert">{error}</p>}<InviteForm busy={busy} onSubmit={(name, email) => run({ command: "invite", name, email })}/>
@@ -82,14 +87,15 @@ export function UsersPage({ repository = usersRepository }: { repository?: Users
       <p>{label(selected.action)}: {selected.account.display_name}?</p>
       {selected.action === "deactivate" && <><p>New database requests will be denied. Existing provider sessions and downloaded data are not erased. Self-deactivation is blocked pending separate approval.</p><TextField label="Deactivation reason" value={reason} maxLength={500} onChange={e => setReason(e.target.value)}/></>}
       {selected.action === "reissue" && <><p>Send a new attempt to the original recipient after a confirmed provider rejection. Previous attempts stay recorded. The new invitation expires after the configured invitation window and does not activate the account. Confirm the delivery issue is resolved first.</p><TextField label="Reissue reason" value={reason} maxLength={500} onChange={e => setReason(e.target.value)}/></>}
+      {selected.action === "renew" && <><p>Send a fresh invitation to the original recipient with a new expiry window. Renewal requires an expired invitation and its unconfirmed, inactive account. It does not activate the account. Confirm the recipient is ready to complete setup.</p><TextField label="Renewal reason" value={reason} maxLength={500} onChange={e => setReason(e.target.value)}/></>}
       {selected.action === "cancel" && <p>This blocks application acceptance and activation; it does not revoke an already emailed provider link.</p>}
       {error && <p role="alert">{error}</p>}
       <div className="member-form-actions"><Button variant="quiet" disabled={busy} onClick={() => setSelected(undefined)}>Back</Button>
-        <Button loading={busy} disabled={!operator || (["deactivate", "reissue"].includes(selected.action) && reason.trim().length < 3)} onClick={() => {
-          const invitation = ["resend", "cancel", "reissue"].includes(selected.action);
+        <Button loading={busy} disabled={!operator || (["deactivate", "reissue", "renew"].includes(selected.action) && reason.trim().length < 3)} onClick={() => {
+          const invitation = ["resend", "cancel", "reissue", "renew"].includes(selected.action);
           void run({ command: selected.action, target: invitation ? selected.account.invitation_id! : selected.account.id,
             revision: invitation ? selected.account.invitation_revision! : selected.account.updated_at,
-            ...(["deactivate", "reissue"].includes(selected.action) ? { reason: reason.trim() } : {}) });
+            ...(["deactivate", "reissue", "renew"].includes(selected.action) ? { reason: reason.trim() } : {}) });
         }}>Confirm</Button></div>
     </Modal>}
   </WorkspacePage>;

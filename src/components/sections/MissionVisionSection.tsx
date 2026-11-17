@@ -15,7 +15,7 @@ export function MissionVisionSection() {
       </div>
       <div className="mt-14 border-t border-brand-primary/20 pt-8 md:mt-20">
         <h3 className="font-editorial text-2xl font-bold text-brand-primary">Core Values</h3>
-        <ul className="mt-6 grid gap-x-10 sm:grid-cols-2 lg:grid-cols-4">{coreValues.map(value =>
+        <ul className="mt-6 grid grid-cols-2 gap-x-5 sm:gap-x-10 lg:grid-cols-4">{coreValues.map(value =>
           <li key={value} className="border-b border-brand-primary/15 py-4 text-base font-medium text-brand-primary">{value}</li>
         )}</ul>
       </div>

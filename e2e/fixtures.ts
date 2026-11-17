@@ -71,15 +71,15 @@ export const test = base.extend<{ api: {
           if (api.outcome === 'denied') return reply(route, { message: 'Denied or stale revision' }, 409);
           if (api.outcome === 'succeeded') {
             const row = api.rows.find(a => a.id === command.target);
-            if (command.command !== 'invite' && (!row || command.revision !== (['resend', 'cancel', 'reissue'].includes(command.command) ? row.invitation_revision : row.updated_at)))
+            if (command.command !== 'invite' && (!row || command.revision !== (['resend', 'cancel', 'reissue', 'renew'].includes(command.command) ? row.invitation_revision : row.updated_at)))
               return reply(route, { message: 'Stale revision' }, 409);
             if (command.command === 'invite') api.rows.push({ ...account('Other', 'provider_accepted'), id: command.id, invitation_id: command.id, display_name: `Fictional ${command.name}` });
             if (row && command.command === 'activate') { row.state = 'active'; row.is_active = true; }
             if (row && command.command === 'deactivate') { row.state = 'deactivated'; row.is_active = false; }
-            if (row && command.command === 'reissue') { row.state = 'provider_accepted'; row.last_operation = 'succeeded'; }
+            if (row && ['reissue', 'renew'].includes(command.command)) { row.state = 'provider_accepted'; row.last_operation = 'succeeded'; }
             if (row && command.command === 'cancel') row.state = 'cancelled';
             if (row) {
-              if (['resend', 'cancel', 'reissue'].includes(command.command)) row.invitation_revision = new Date(Date.parse(row.invitation_revision!) + 1000).toISOString();
+              if (['resend', 'cancel', 'reissue', 'renew'].includes(command.command)) row.invitation_revision = new Date(Date.parse(row.invitation_revision!) + 1000).toISOString();
               else row.updated_at = new Date(Date.parse(row.updated_at) + 1000).toISOString();
             }
           }

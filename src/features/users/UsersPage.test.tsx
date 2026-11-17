@@ -18,12 +18,13 @@ it("renders loading followed by approved fields and keeps ordinary administrator
   await screen.findByText("Test Admin");
   expect(screen.getByRole("button", { name: "Invite administrator" })).toBeDisabled();
   expect(screen.getByRole("button", { name: "Deactivate" })).toBeDisabled();
-  expect(screen.getByRole("link", { name: "Password recovery" })).toHaveAttribute("href", "/admin/forgot-password");
+  expect(within(screen.getByRole("region", { name: "Account help" })).getByRole("link", { name: "Password recovery" })).toHaveAttribute("href", "/admin/forgot-password");
 });
-it("shows an empty state and error with a working retry", async () => {
-  const repo = repository(); vi.mocked(repo.list).mockRejectedValueOnce(new Error("offline")).mockResolvedValue({ rows: [], total: 0, page: 1, operator: false });
-  mount(repo); await screen.findByRole("alert"); await userEvent.click(screen.getByRole("button", { name: "Retry" }));
-  expect(await screen.findByText("No matching administrator accounts.")).toBeInTheDocument();
+it("shows a useful load error without a retry button", async () => {
+  const repo = repository(); vi.mocked(repo.list).mockRejectedValue(new Error("offline"));
+  mount(repo); expect(await screen.findByRole("alert")).toHaveTextContent("Refresh the page to reload accounts.");
+  expect(screen.queryByRole("button", { name: "Retry" })).not.toBeInTheDocument();
+  expect(screen.getByRole("button", { name: "Invite administrator" })).toBeDisabled();
 });
 it("sends search/status/page filters to the server", async () => {
   const repo = repository(); mount(repo); await screen.findByText("Test Admin");

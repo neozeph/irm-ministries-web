@@ -15,7 +15,7 @@ export interface AccountPage { rows: AdminAccount[]; total: number; page: number
 export interface AccountFilters { search: string; status: string; page: number }
 export interface AccountCommand {
   id: string;
-  command: "invite" | "reissue" | "resend" | "cancel" | "activate" | "deactivate";
+  command: "invite" | "reissue" | "renew" | "resend" | "cancel" | "activate" | "deactivate";
   target?: string;
   revision?: string;
   name?: string;
