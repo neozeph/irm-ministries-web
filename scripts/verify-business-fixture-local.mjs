@@ -3,7 +3,8 @@ import assert from 'node:assert/strict';
 import { readFileSync, readdirSync } from 'node:fs';
 import { PGlite } from '@electric-sql/pglite';
 
-const fixture = JSON.parse(readFileSync('docs/testing/p3-14/business-fixture.json', 'utf8'));
+const fixture = JSON.parse(readFileSync('docs/testing/p3-20/business-fixture.json', 'utf8'));
+assert.equal(fixture.giving.serviceLinked, false);
 const id = n => `00000000-0000-4000-8000-${String(n).padStart(12, '0')}`;
 const a = id(1), b = id(2), member = id(31), service = id(32), receipt = id(33), attendance = id(34);
 const db = new PGlite();
@@ -31,7 +32,8 @@ try {
   await db.query('insert into public.service_attendance(id,service_id,member_id,is_present)values($1,$2,$3,$4)',
     [attendance, service, member, fixture.attendance.before]);
   await db.query('select public.save_giving_v2($1,null,$2,$3,$4,$5,$6,$7)',
-    [receipt, service, fixture.service.date, member, fixture.giving.type, fixture.giving.before, fixture.giving.method]);
+    [receipt, null, fixture.giving.date, member, fixture.giving.type, fixture.giving.before, fixture.giving.method]);
+  assert.equal((await db.query('select service_id from public.giving_records where id=$1', [receipt])).rows[0].service_id, null);
   await caller(b);
   assert.equal((await db.query('select public.user_management_access() allowed')).rows[0].allowed, false);
   assert.equal((await db.query('select public.list_member_page() page')).rows[0].page.total, fixture.expected.memberCount);
@@ -41,10 +43,11 @@ try {
   await db.query('update public.members set full_name=$1 where id=$2', [fixture.member.editedName, member]);
   await db.query('update public.service_attendance set is_present=$1 where id=$2', [fixture.attendance.after, attendance]);
   await db.query('select public.save_giving_v2($1,$2,$3,$4,$5,$6,$7,$8)',
-    [receipt, revision, service, fixture.service.date, member, fixture.giving.type, fixture.giving.after, fixture.giving.method]);
+    [receipt, revision, null, fixture.giving.date, member, fixture.giving.type, fixture.giving.after, fixture.giving.method]);
   await caller(a);
   await assert.rejects(db.query('select public.save_giving_v2($1,$2,$3,$4,$5,$6,$7,$8)',
-    [receipt, revision, service, fixture.service.date, member, fixture.giving.type, fixture.giving.staleAttempt, fixture.giving.method]), /changed|unavailable/);
+    [receipt, revision, null, fixture.giving.date, member, fixture.giving.type, fixture.giving.staleAttempt, fixture.giving.method]), error => error.code === 'PT409');
+  assert.equal((await db.query('select service_id from public.giving_records where id=$1', [receipt])).rows[0].service_id, null);
   assert.equal((await db.query('select full_name from public.members where id=$1', [member])).rows[0].full_name, fixture.member.editedName);
   assert.equal((await db.query('select is_present from public.service_attendance where id=$1', [attendance])).rows[0].is_present, fixture.attendance.after);
   assert.equal((await db.query('select public.list_giving() page')).rows[0].page.summary.total, fixture.expected.givingTotalAfter);
@@ -57,7 +60,7 @@ try {
     attendance: fixture.expected.attendanceCount, receipts: fixture.expected.receiptCount,
     active: fixture.expected.activeAdministratorCount, operators: fixture.expected.operatorCount });
   assert.equal((await db.query("select count(*)::int n from public.audit_logs where actor_profile_id=$1 and action in ('member.updated','giving.updated')", [id(12)])).rows[0].n, 2);
-  console.log('PASS local P3-14 fixture: two ordinary admins, four fictional records, cross-admin edits, stale-write rejection, exact totals and audit attribution. No hosted writes.');
+  console.log('PASS local P3-20 fixture: two ordinary admins, date-based Giving, four fictional records, cross-admin edits, PT409 stale-write rejection, exact totals and audit attribution. No hosted writes.');
 } finally {
   await db.close();
 }

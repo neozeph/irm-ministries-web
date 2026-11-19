@@ -2,6 +2,7 @@ import { getSupabase } from "./supabase";
 import {
   amountMinor,
   validateGiving,
+  GivingSaveError,
   type GivingRepository,
   type GivingPageData,
   type GivingOption,
@@ -12,6 +13,13 @@ function fail(error: unknown) {
     throw new Error(
       "Giving request could not be confirmed. Refresh before retrying.",
     );
+}
+function failSave(error: unknown) {
+  if (!error) return;
+  const code = (error as { code?: unknown }).code;
+  throw new GivingSaveError(code === "PT409" ? "conflict" :
+    typeof code === "string" && ["42501", "PGRST301", "PGRST302", "PGRST303"].includes(code) ? "denied" :
+    code === "22023" ? "invalid" : "unconfirmed");
 }
 export const supabaseGivingRepository: GivingRepository = {
   async list(filters) {
@@ -70,8 +78,9 @@ export const supabaseGivingRepository: GivingRepository = {
   },
   async save(draft, id, revision) {
     if (Object.keys(validateGiving(draft)).length)
-      throw new Error("Invalid giving details.");
-    const result = await getSupabase().rpc("save_giving_v2", {
+      throw new GivingSaveError("invalid");
+    let result;
+    try { result = await getSupabase().rpc("save_giving_v2", {
       p_id: id,
       p_expected_updated_at: revision ?? undefined,
       p_service_id: draft.serviceId || undefined,
@@ -80,8 +89,8 @@ export const supabaseGivingRepository: GivingRepository = {
       p_giving_type: draft.type,
       p_giving_method: draft.method || undefined,
       p_amount: amountMinor(draft.amount)! / 100,
-    });
-    fail(result.error);
+    }); } catch { throw new GivingSaveError("unconfirmed"); }
+    failSave(result.error);
   },
   async remove(id, revision) {
     const result = await getSupabase().rpc("delete_giving", {

@@ -27,6 +27,7 @@ import { useGiving, useGivingMutations } from "./useGiving";
 import {
   amountMinor,
   validDate,
+  GivingSaveError,
   type GivingFilters,
   type GivingRecord,
   type GivingRepository,
@@ -59,6 +60,7 @@ export function GivingPage({
   const [editor, setEditor] = useState<{ record?: GivingRecord }>(),
     [deleting, setDeleting] = useState<GivingRecord>(),
     [error, setError] = useState("");
+  const [saveConflict, setSaveConflict] = useState(false);
   const client = useQueryClient(),
     lock = useRef(false);
   useEffect(() => {
@@ -90,6 +92,7 @@ export function GivingPage({
         : "All Dates";
   const open = (record?: GivingRecord) => {
     setError("");
+    setSaveConflict(false);
     setEditor({ record });
   };
 
@@ -273,9 +276,14 @@ export function GivingPage({
           repository={repository}
           busy={mutations.busy}
           error={error}
-          onClose={() => setEditor(undefined)}
+          saveBlocked={saveConflict}
+          onClose={() => { setEditor(undefined); setSaveConflict(false); setError(""); }}
+          onRefresh={() => {
+            setEditor(undefined); setSaveConflict(false); setError("");
+            void query.refetch();
+          }}
           onSave={async (draft, id) => {
-            if (lock.current) return;
+            if (lock.current || saveConflict) return;
             lock.current = true;
             setError("");
             const epoch = privateCacheEpoch(client);
@@ -286,11 +294,11 @@ export function GivingPage({
                 revision: editor.record?.updatedAt,
               });
               if (epoch === privateCacheEpoch(client)) setEditor(undefined);
-            } catch {
-              if (epoch === privateCacheEpoch(client))
-                setError(
-                  "Save could not be confirmed. Refresh records before retrying; your draft has been retained.",
-                );
+            } catch (failure) {
+              if (epoch === privateCacheEpoch(client)) {
+                setSaveConflict(failure instanceof GivingSaveError && failure.reason === "conflict");
+                setError(failure instanceof GivingSaveError ? failure.message : "Save could not be confirmed. Refresh records before retrying; your draft has been retained.");
+              }
             } finally {
               lock.current = false;
             }

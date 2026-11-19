@@ -4,6 +4,9 @@ for (const width of [320, 390, 1440]) test(`homepage welcome and responsive navi
   expect(api.commands).toEqual([]);
   await page.setViewportSize({ width, height: 900 });
   await page.goto('/');
+  await expect(page).toHaveTitle('IRM Ministries Cupang | Cupang, Pandi, Bulacan');
+  await expect(page.locator('meta[name="robots"]')).toHaveAttribute('content','index, follow');
+  await expect.poll(()=>page.locator('#home img').evaluate((img: HTMLImageElement)=>img.currentSrc)).toMatch(/church-hero-\d+\.webp$/);
   const welcome = page.getByRole('heading', { name: 'Welcome to IRM Cupang!', exact: true });
   const subtext = page.getByText('To God be the Glory', { exact: true });
   await expect(welcome).toBeVisible();
@@ -35,4 +38,13 @@ for (const width of [320, 390, 1440]) test(`homepage welcome and responsive navi
   expect(boxes[0].y).toBe(boxes[1].y);
   expect(await page.evaluate(() => document.documentElement.scrollWidth <= innerWidth)).toBe(true);
   await page.locator('#foundation').screenshot({ path: `test-results/home-values-${width}.png` });
+});
+
+test('private routes request no indexing and public navigation restores metadata',async({page,api})=>{
+ api.signedIn=false;await page.goto('/admin/users');await expect(page).toHaveURL(/\/admin\/login$/);
+ await expect(page.locator('meta[name="robots"]')).toHaveAttribute('content','noindex, nofollow');
+ await expect(page).toHaveTitle('Administrator sign in | IRM Ministries Cupang');
+ await page.goto('/');await expect(page.locator('meta[name="robots"]')).toHaveAttribute('content','index, follow');
+ await expect(page.locator('meta[property="og:title"]')).toHaveAttribute('content','IRM Ministries Cupang');
+ expect(api.commands).toEqual([]);
 });

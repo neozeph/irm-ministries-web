@@ -1,0 +1,9 @@
+{
+  "source": "Hosted disposable staging REST probes; sanitized allowlisted fields only",
+  "observedDate": "2026-11-20",
+  "migration": "20261119001300",
+  "stale": { "http": 409, "code": "PT409" },
+  "invalid": { "http": 400, "code": "22023" },
+  "businessDataAndAuditsPreserved": true,
+  "testAdministratorsRemainInactive": true
+}

@@ -14,10 +14,11 @@ export function WorshipTogetherSection() {
         {!missing && (
           <img
             src="/images/worship.jpg"
-            alt="Pews and the central aisle inside the IRM Cupang sanctuary"
-            width={1448}
-            height={1086}
+            alt="The congregation worshipping inside IRM Cupang"
+            width={1206}
+            height={625}
             loading="lazy"
+            decoding="async"
             onError={() => setMissing(true)}
             className="absolute inset-0 h-full w-full object-cover transition-transform duration-500 motion-safe:group-hover:scale-[1.025]"
           />

@@ -9,15 +9,23 @@ export function HeroSection() {
       className="relative isolate flex min-h-[100svh] items-end justify-center overflow-hidden bg-brand-primary-dark px-6 pb-[clamp(4rem,12svh,8rem)] pt-32 text-center"
     >
       {!missing && (
-        <img
-          src="/images/church-hero.png"
-          alt="The sanctuary of IRM Cupang, with pews facing the cross and pulpit"
-          width={1448}
-          height={1086}
-          fetchPriority="high"
-          onError={() => setMissing(true)}
-          className="absolute inset-0 -z-30 h-full w-full object-cover object-center"
-        />
+        <picture>
+          <source
+            type="image/webp"
+            srcSet="/images/church-hero-640.webp 640w, /images/church-hero-960.webp 960w, /images/church-hero-1448.webp 1448w"
+            sizes="(max-aspect-ratio: 4/3) 134vh, 100vw"
+          />
+          <img
+            src="/images/church-hero.png"
+            alt="The sanctuary of IRM Cupang, with pews facing the cross and pulpit"
+            width={1448}
+            height={1086}
+            fetchPriority="high"
+            decoding="async"
+            onError={() => setMissing(true)}
+            className="absolute inset-0 -z-30 h-full w-full object-cover object-center"
+          />
+        </picture>
       )}
       <div
         aria-hidden="true"
