@@ -164,11 +164,19 @@ test('late account list cannot overwrite a switched session', async ({ page, api
   await page.goto('/admin/users');
   await expect(page.getByRole('row', { name: /Fictional Alex/ })).toBeVisible();
   let release!: () => void;
-  api.hold = new Promise<void>(resolve => { release = resolve; });
-  const request = page.waitForRequest(r => r.url().endsWith('/rpc/list_admin_accounts'));
+  const held = new Promise<void>(resolve => { release = resolve; });
+  let entered!: (request: import('@playwright/test').Request) => void;
+  const started = new Promise<import('@playwright/test').Request>(resolve => { entered = resolve; });
+  const oldRows = structuredClone(api.rows.filter(row => row.display_name.includes('Alex')));
+  await page.route('**/rpc/list_admin_accounts', async route => {
+    if (route.request().postDataJSON().p_search !== 'Alex') return route.fallback();
+    // Signal from inside the handler, after capturing the old identity's payload.
+    entered(route.request());
+    await held;
+    await route.fulfill({ json: { rows: oldRows, total: oldRows.length, page: 1, operator: true } });
+  });
   await page.getByLabel('Search display name').fill('Alex');
-  await request;
-  api.hold = undefined;
+  const oldRequest = await started;
   api.rows = [{ ...api.rows[0], id: ids.Other, display_name: 'Fictional Other' }];
   api.userId = '22222222-2222-4222-8222-222222222222';
   await page.evaluate(() => {
@@ -178,8 +186,11 @@ test('late account list cannot overwrite a switched session', async ({ page, api
     channel.postMessage({ event: 'SIGNED_IN', session }); channel.close();
   });
   await expect(page.getByRole('row', { name: /Fictional Other/ })).toBeVisible();
-  const completion = page.waitForResponse(r => r.url().endsWith('/rpc/list_admin_accounts'));
-  release(); await (await completion).finished();
+  const completion = page.waitForResponse(r => r.request() === oldRequest);
+  release();
+  const oldResponse = await completion;
+  expect(await oldResponse.finished()).toBeNull();
+  expect((await oldResponse.json()).rows).toEqual(oldRows);
   await page.evaluate(async () => { await new Promise<void>(resolve => requestAnimationFrame(() => requestAnimationFrame(() => resolve()))); });
   await expect(page.getByRole('row', { name: /Fictional Other/ })).toBeVisible();
   await expect(page.getByText('Fictional Alex')).toHaveCount(0);
