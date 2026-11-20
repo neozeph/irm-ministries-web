@@ -1,6 +1,6 @@
 export interface Command {
   id: string;
-  command: "invite" | "reissue" | "resend" | "cancel" | "activate" | "deactivate";
+  command: "invite" | "reissue" | "renew" | "resend" | "cancel" | "activate" | "deactivate";
   target?: string;
   revision?: string;
   name?: string;
@@ -25,7 +25,7 @@ export function parseCommand(value: unknown): Command {
   const v = value as Record<string, unknown>;
   if (Object.keys(v).some(k => !["id", "command", "target", "revision", "name", "email", "reason"].includes(k)) ||
       typeof v.id !== "string" || !uuid.test(v.id) ||
-      !["invite", "reissue", "resend", "cancel", "activate", "deactivate"].includes(String(v.command))) throw new Error("Invalid command");
+      !["invite", "reissue", "renew", "resend", "cancel", "activate", "deactivate"].includes(String(v.command))) throw new Error("Invalid command");
   if (v.command === "invite") {
     if (typeof v.name !== "string" || v.name.trim() !== v.name || v.name.length < 2 || v.name.length > 100 ||
         typeof v.email !== "string" || v.email.length > 254 || !/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(v.email) ||
@@ -34,8 +34,8 @@ export function parseCommand(value: unknown): Command {
   }
   if (typeof v.target !== "string" || !uuid.test(v.target) || typeof v.revision !== "string" || !Number.isFinite(Date.parse(v.revision)) ||
       v.name !== undefined || v.email !== undefined ||
-      (!["deactivate", "reissue"].includes(String(v.command)) && v.reason !== undefined) ||
-      (["deactivate", "reissue"].includes(String(v.command)) && (typeof v.reason !== "string" || v.reason.trim().length < 3 || v.reason.length > 500))) throw new Error("Invalid account change");
+      (!["deactivate", "reissue", "renew"].includes(String(v.command)) && v.reason !== undefined) ||
+      (["deactivate", "reissue", "renew"].includes(String(v.command)) && (typeof v.reason !== "string" || v.reason.trim().length < 3 || v.reason.length > 500))) throw new Error("Invalid account change");
   return v as unknown as Command;
 }
 

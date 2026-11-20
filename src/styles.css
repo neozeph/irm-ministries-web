@@ -81,6 +81,13 @@
 }
 
 @font-face {
+  font-family: "Anton";
+  src: url("/fonts/anton-latin-400.woff2") format("woff2");
+  font-weight: 400;
+  font-style: normal;
+  font-display: swap;
+}
+@font-face {
   font-family: "PT Serif";
   src: url("/fonts/pt-serif-700-0.ttf") format("truetype");
   font-weight: 700;
@@ -1451,12 +1458,13 @@ input[type="checkbox"] {
 .hero-image-overlay {
   background-image: linear-gradient(
     to bottom,
-    theme("colors.brand-primary-dark / 94%") 0%,
-    theme("colors.brand-primary-dark / 45%") 23%,
-    transparent 45%,
-    transparent 58%,
-    theme("colors.brand-primary-dark / 65%") 83%,
-    theme("colors.brand-primary-dark") 100%
+    theme("colors.brand-primary-dark / 100%") 0%,
+    theme("colors.brand-primary-dark / 75%") 20%,
+    theme("colors.brand-primary-dark / 10%") 43%,
+    transparent 50%,
+    theme("colors.brand-primary-dark / 15%") 60%,
+    theme("colors.brand-primary-dark / 85%") 90%,
+    theme("colors.brand-primary-dark / 100%") 100%
   );
 }
 textarea,
@@ -2045,4 +2053,107 @@ select[aria-invalid="true"] {
 
 :root {
   --feedback-error: theme("colors.destructive");
+}
+
+/* Invitation setup: full-width top navigation and quiet password feedback. */
+.setup-page {
+  padding: 0 0 2rem;
+}
+.setup-page .setup-nav {
+  width: 100%;
+  margin: 0;
+  padding: 1.25rem 2rem;
+  min-height: 88px;
+  align-items: center;
+  border-bottom: 1px solid var(--line);
+}
+.setup-nav > a:last-child {
+  flex-shrink: 0;
+  font-size: 0.875rem;
+  padding-block: 0.75rem;
+}
+.setup-page .login-card {
+  width: min(440px, calc(100% - 2.5rem));
+  margin-block: 3.5rem;
+}
+.setup-page .field-input-wrap {
+  position: relative;
+}
+.setup-page .field-input-wrap input {
+  padding-right: 3.25rem;
+}
+.setup-password-toggle {
+  position: absolute;
+  inset-block: 1px;
+  right: 1px;
+  width: 44px;
+  display: grid;
+  place-items: center;
+  color: var(--muted);
+  border-radius: var(--radius-control);
+}
+.setup-password-toggle:hover {
+  color: var(--green);
+  background: var(--sand);
+}
+.setup-password-toggle:disabled {
+  opacity: 0.5;
+  cursor: wait;
+}
+.setup-password-field.is-matched input {
+  border-color: theme("colors.success");
+  box-shadow: 0 4px 12px
+    color-mix(in srgb, theme("colors.success") 18%, transparent);
+}
+.setup-password-field.is-matched input:focus-visible {
+  outline-color: theme("colors.success");
+}
+.setup-password-status {
+  display: flex;
+  align-items: center;
+  gap: 0.4rem;
+  min-height: 1.5rem;
+  margin-top: 0.75rem;
+  color: theme("colors.success");
+  font-size: 0.875rem;
+}
+.setup-page .login-card .full {
+  margin-top: 1rem;
+}
+.setup-page .login-card > .notice {
+  margin-bottom: 0;
+}
+.setup-complete {
+  flex: 1;
+  min-width: 0;
+}
+.setup-complete p {
+  margin: 0;
+}
+.setup-complete p + p {
+  margin-top: 0.5rem;
+}
+.setup-complete a {
+  display: inline-block;
+  margin-top: 1rem;
+  text-decoration: underline;
+  text-underline-offset: 0.2em;
+}
+@media (max-width: 480px) {
+  .setup-page .setup-nav {
+    padding: 0.75rem 1rem;
+    min-height: 76px;
+    gap: 0.75rem;
+  }
+  .setup-page .setup-nav .brand {
+    font-size: 0.95rem;
+  }
+  .setup-page .setup-nav .brand img {
+    width: 36px;
+    height: 36px;
+  }
+  .setup-page .login-card {
+    padding: 1.5rem;
+    margin-block: 2rem;
+  }
 }

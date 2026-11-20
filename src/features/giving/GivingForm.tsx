@@ -12,10 +12,11 @@ const resolver: Resolver<GivingDraft> = async values => {
   const errors = Object.fromEntries(Object.entries(validateGiving(values)).map(([key,message])=>[key,{type:"validate",message}]));
   return Object.keys(errors).length ? {values:{},errors} : {values,errors:{}};
 };
-export function GivingForm({record,repository,onSave,onClose,busy,error}: {
+export function GivingForm({record,repository,onSave,onClose,busy,error,saveBlocked=false,onRefresh}: {
   record?: GivingRecord; repository: GivingRepository;
   onSave: (draft: GivingDraft,id: string)=>Promise<void>;
   onClose:()=>void; busy:boolean; error:string;
+  saveBlocked?:boolean; onRefresh?:()=>void;
 }) {
   const [id]=useState(()=>record?.id??crypto.randomUUID());
   const [memberSearch,setMemberSearch]=useState("");
@@ -31,7 +32,7 @@ export function GivingForm({record,repository,onSave,onClose,busy,error}: {
   const pending=busy||isSubmitting;
   return <Modal open title={record?"Edit giving":"Record giving"} busy={pending} onClose={onClose}>
     <form className="member-form" noValidate onSubmit={handleSubmit(async draft=>{
-      if(lock.current)return;
+      if(lock.current||saveBlocked)return;
       lock.current=true;
       try {
         // Keep a historical association on unchanged dates; linked records use the service date in SQL.
@@ -58,7 +59,9 @@ export function GivingForm({record,repository,onSave,onClose,busy,error}: {
       {members.isError&&<p role="alert" className="field-error">Selection options could not be loaded. <Button variant="quiet" onClick={()=>void members.refetch()}>Retry options</Button></p>}
       {members.isFetching&&<p role="status" className="field-hint">Loading options...</p>}
       {error&&<p role="alert" className="field-error">{error}</p>}
-      <div className="member-form-actions"><Button variant="quiet" disabled={pending} onClick={onClose}>Cancel</Button><Button type="submit" loading={pending}>{record?"Save giving":"Record giving"}</Button></div>
+      <div className="member-form-actions"><Button variant="quiet" disabled={pending} onClick={onClose}>Cancel</Button>
+        {saveBlocked&&onRefresh&&<Button variant="secondary" disabled={pending} onClick={onRefresh}>Close draft and refresh</Button>}
+        <Button type="submit" loading={pending} disabled={saveBlocked}>{record?"Save giving":"Record giving"}</Button></div>
     </form>
   </Modal>;
 }

@@ -16,7 +16,6 @@ import type { MemberRepository } from "./data/repository.types";
 import { useEffect, useRef, useState } from "react";
 import { Users, RotateCcw } from "lucide-react";
 import { WorkspacePage } from "../../components/workspace/WorkspacePage";
-import { QueryState } from "../../ui/QueryState";
 import { DataTable } from "../../ui/DataTable";
 import { SelectField } from "../../ui/SelectField";
 import { TextField } from "../../ui/TextField";
@@ -82,24 +81,31 @@ function MembersContent({
   }, []);
   const [mutationError, setMutationError] = useState("");
   const [search, setSearch] = useState("");
+  const [debouncedSearch, setDebouncedSearch] = useState("");
+  useEffect(() => {
+    if (!repository.page) return;
+    const timer = setTimeout(() => setDebouncedSearch(search), 250);
+    return () => clearTimeout(timer);
+  }, [search, repository]);
+  const querySearch = repository.page ? debouncedSearch : search;
   const [category, setCategory] = useState(
     categories.some((group) => group === initialGroup) ? initialGroup : "",
   );
   const [status, setStatus] = useState("");
-  const resetKey = [search, category, status].join("|");
+  const resetKey = [querySearch, category, status].join("|");
   const [position, setPosition] = useState({ key: resetKey, page: 1 });
   const page = position.key === resetKey ? position.page : 1;
   const paged = useQuery({
     queryKey: [
       ...memberKeys.all(repository),
       "page",
-      search,
+      querySearch,
       category,
       status,
       page,
     ],
     queryFn: () =>
-      repository.page!({ search, group: category, status, page, size: 10 }),
+      repository.page!({ search: querySearch, group: category, status, page, size: 10 }),
     enabled: !!repository.page,
   });
   const query = repository.page
@@ -353,10 +359,6 @@ function MembersContent({
           {mutationError}
         </Notice>
       )}
-      <QueryState
-        {...query}
-        label={connected ? "members" : "demonstration records"}
-      >
         {editor && (
           <MemberForm
             key={editor.member?.id ?? "new"}
@@ -407,6 +409,8 @@ function MembersContent({
             </Button>
 
           </TableToolbar>
+          {query.loading ? <p role="status">Loading {connected ? "members" : "demonstration records"}...</p> : query.error ?
+            <Notice tone="error"><span>{query.error}</span><Button variant="quiet" onClick={query.retry}>Retry</Button></Notice> : <>
           <p className="demo-result-count" role="status">
             {repository.page ? paged.data?.total : filtered.length} of{" "}
             {repository.page ? paged.data?.total : members.length}{" "}
@@ -495,6 +499,7 @@ function MembersContent({
               Try another search or reset the filters.
             </EmptyState>
           )}
+          </>}
         </section>
         {detail && !connected && (
           <section className="panel demo-details" aria-label="Member details">
@@ -539,7 +544,6 @@ function MembersContent({
             </dl>
           </section>
         )}
-      </QueryState>
       {connected && (selected ?? routeMemberId) && <MemberDetailsModal
         key={selected ?? routeMemberId} id={(selected ?? routeMemberId)!} repository={repository}
         onClose={() => { setSelected(undefined); setFocusTrigger(true); if (routeMemberId) closeRoute?.(); }}

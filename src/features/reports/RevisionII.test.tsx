@@ -1,5 +1,5 @@
 import { expect, it, vi } from "vitest";
-import { render, screen, waitFor, fireEvent } from "../../test/render";
+import { render, screen, waitFor, fireEvent, within } from "../../test/render";
 import { MemoryRouter } from "react-router-dom";
 import userEvent from "@testing-library/user-event";
 import { ChurchDashboard } from "../dashboard/ChurchDashboard";
@@ -46,6 +46,21 @@ const data: DashboardData = {
   attendanceTrend: report.services,
   givingTrend: [{ label: "Nov 2026", value: 123.45 }],
 };
+it("paginates large attendee rankings without dropping later members and resets on month change", async () => {
+  const attendees = Array.from({length:21},(_,i)=>({id:`fictional-${i}`,name:`Fictional Rank ${i+1}`,group:"YWAP" as const,count:1}));
+  const repo: AnalyticsRepository = { dashboard:vi.fn(),report:vi.fn(async()=>({...report,topAttendees:attendees})) };
+  render(<ChurchReportsPage repository={repo}/>);
+  const region=await screen.findByRole("region",{name:"Faithful attendees table"});
+  expect(within(region).getAllByRole("row")).toHaveLength(11);
+  const pagination=screen.getByRole("navigation",{name:"Faithful attendees pagination"});
+  await userEvent.click(within(pagination).getByRole("button",{name:"Next page"}));
+  expect(within(region).getByText("Fictional Rank 11")).toBeInTheDocument();
+  await userEvent.click(within(pagination).getByRole("button",{name:"Next page"}));
+  expect(within(region).getAllByRole("row")).toHaveLength(2);
+  expect(within(region).getByText("Fictional Rank 21")).toBeInTheDocument();
+  fireEvent.change(screen.getByLabelText("Month"),{target:{value:"01"}});
+  expect(await screen.findByText("Fictional Rank 1")).toBeInTheDocument();
+});
 it("shows real repository dashboard values, bounded trends and opens the existing member modal", async () => {
   const repo: AnalyticsRepository = {
     dashboard: vi.fn(async () => data),

@@ -1,0 +1,37 @@
+{
+  "task": "P3-14",
+  "accountA": "Fictional P3-14 Admin A",
+  "accountB": "Fictional P3-14 Admin B",
+  "member": {
+    "name": "Fictional P3-14 Shared Member",
+    "editedName": "Fictional P3-14 Shared Member - verified B",
+    "category": "YWAP",
+    "status": "active",
+    "addedOn": "2026-11-16"
+  },
+  "service": {
+    "date": "2026-11-16",
+    "time": "08:14"
+  },
+  "attendance": {
+    "before": false,
+    "after": true
+  },
+  "giving": {
+    "type": "Offering",
+    "method": "Cash",
+    "before": "100.00",
+    "after": "125.00",
+    "staleAttempt": "130.00"
+  },
+  "expected": {
+    "memberCount": 1,
+    "serviceCount": 1,
+    "attendanceCount": 1,
+    "receiptCount": 1,
+    "givingTotalBefore": 100,
+    "givingTotalAfter": 125,
+    "activeAdministratorCount": 2,
+    "operatorCount": 0
+  }
+}

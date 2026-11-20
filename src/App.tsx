@@ -1,6 +1,7 @@
 import { lazy, Suspense } from "react";
 import { Navigate, Route, Routes } from "react-router-dom";
 import { Home } from "./pages/Home";
+import { RouteMetadata } from "./components/RouteMetadata";
 
 const AdminGuard = lazy(() =>
   import("./features/auth/AdminGuard").then((module) => ({
@@ -62,6 +63,8 @@ const Users = lazy(() => import("./pages/Users").then(module => ({ default: modu
 
 export default function App() {
   return (
+    <>
+    <RouteMetadata />
     <Suspense
       fallback={
         <main className="form-wrap">
@@ -95,5 +98,6 @@ export default function App() {
         <Route path="*" element={<Navigate to="/" replace />} />
       </Routes>
     </Suspense>
+    </>
   );
 }

@@ -30,6 +30,8 @@ function mount(path: string) {
 it("keeps public content and desktop/mobile navigation without a check-in entry", async () => {
   const user = userEvent.setup();
   const { container } = mount("/");
+  expect(document.title).toBe("IRM Ministries Cupang | Cupang, Pandi, Bulacan");
+  expect(document.querySelector('meta[name="robots"]')).toHaveAttribute("content", "index, follow");
   expect(screen.getByRole("heading", { name: "We Look Forward to Welcoming You!" })).toBeInTheDocument();
   expect(screen.getByRole("link", { name: "Worship schedule" })).toHaveAttribute("href", "#worship");
   expect(within(screen.getByRole("navigation", { name: "Main navigation" })).getByRole("link", { name: "Visit Us" })).toHaveAttribute("href", "#visit");
@@ -56,5 +58,6 @@ it.each([
 ])("retains the private attendance route %s", async (path, heading) => {
   mount(path);
   expect(await screen.findByRole("heading", { name: heading })).toBeInTheDocument();
+  expect(document.querySelector('meta[name="robots"]')).toHaveAttribute("content", "noindex, nofollow");
   expect(screen.getByLabelText("Current route")).toHaveTextContent(path);
 });

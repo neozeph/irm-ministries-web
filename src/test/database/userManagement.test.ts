@@ -37,6 +37,47 @@ beforeEach(async () => {
 }, 30000);
 afterEach(async () => { await db.close(); });
 
+async function expiredBoundInvitation() {
+  await provision();
+  await db.exec(`reset role;update private.admin_invitations set expires_at=now()-interval '1 hour',updated_at=now()-interval '2 minutes' where id='${invite}'`);
+  return revision('admin_invitations', invite);
+}
+it('renews an expired bound invitation once without activating or replacing its identity', async () => {
+  const rev=await expiredBoundInvitation();
+  expect(await begin('renew',id(70),invite,rev,null,null,'Recipient ready for setup')).toEqual(expect.objectContaining({execute:true,status:'pending'}));
+  expect(await begin('renew',id(70),invite,rev,null,null,'Recipient ready for setup')).toEqual({execute:false,status:'reconciliation'});
+  await expect(begin('renew',id(71),invite,rev,null,null,'Recipient ready for setup')).rejects.toThrow();
+  await db.query("select public.finish_admin_invitation($1,$2,'succeeded',$3)",[actor,id(70),newUser]);
+  expect(await begin('renew',id(70),invite,rev,null,null,'Recipient ready for setup')).toEqual({execute:false,status:'succeeded'});
+  await db.exec('reset role');
+  expect((await db.query<{state:string;valid:boolean;auth_user_id:string}>('select state,expires_at>now() valid,auth_user_id from private.admin_invitations where id=$1',[invite])).rows[0]).toEqual({state:'provider_accepted',valid:true,auth_user_id:newUser});
+  expect((await db.query<{is_active:boolean}>('select is_active from public.profiles where auth_user_id=$1',[newUser])).rows[0].is_active).toBe(false);
+  expect((await db.query('select id from public.audit_logs where entity_id=$1',[id(70)])).rows).toHaveLength(2);
+  expect((await db.query<{status:string}>('select status from private.admin_operations where id=$1',[invite])).rows[0].status).toBe('succeeded');
+});
+it.each(['confirmed','active','operator','unexpired','unbound','cancelled','accepted','reconciliation','pending-operation','stale','reason','cooldown','rate'])('refuses unsafe invitation renewal: %s',async condition=>{
+  let rev=await expiredBoundInvitation();
+  await db.exec('reset role');
+  if(condition==='confirmed') await db.exec(`update auth.users set email_confirmed_at=now() where id='${newUser}'`);
+  if(condition==='active') await db.exec(`update public.profiles set is_active=true where auth_user_id='${newUser}'`);
+  if(condition==='operator') await db.exec(`update private.system_operator set auth_user_id='${newUser}'`);
+  if(condition==='unexpired') await db.exec(`update private.admin_invitations set expires_at=now()+interval '1 hour' where id='${invite}'`);
+  if(condition==='unbound') await db.exec(`update private.admin_invitations set auth_user_id=null where id='${invite}'`);
+  if(['cancelled','accepted','reconciliation'].includes(condition)) await db.exec(`update private.admin_invitations set state='${condition}' where id='${invite}'`);
+  if(condition==='pending-operation') await db.exec(`update private.admin_operations set status='reconciliation' where id='${invite}'`);
+  if(condition==='cooldown') await db.exec(`update private.admin_invitations set updated_at=clock_timestamp() where id='${invite}'`);
+  if(condition==='rate') await db.exec(`insert into private.admin_operations(id,actor,command,target,request,status) select ('00000000-0000-4000-8000-'||lpad(n::text,12,'0'))::uuid,'${actor}','cancel','${invite}','{}','succeeded' from generate_series(100,108)n`);
+  rev=await revision('admin_invitations',invite);
+  await expect(begin('renew',id(70),invite,condition==='stale'?'2000-01-01':rev,null,null,condition==='reason'?'':'Recipient ready')).rejects.toThrow();
+  await db.exec('reset role');expect((await db.query('select id from private.admin_operations where id=$1',[id(70)])).rows).toHaveLength(0);
+});
+it.each(['failed','reconciliation'])('records renewal %s without granting access',async outcome=>{
+ const rev=await expiredBoundInvitation();await begin('renew',id(70),invite,rev,null,null,'Recipient ready');
+ await db.query('select public.finish_admin_invitation($1,$2,$3,null)',[actor,id(70),outcome]);await db.exec('reset role');
+ expect((await db.query<{state:string}>('select state from private.admin_invitations where id=$1',[invite])).rows[0].state).toBe(outcome==='failed'?'provider_accepted':'reconciliation');
+ expect((await db.query<{is_active:boolean}>('select is_active from public.profiles where auth_user_id=$1',[newUser])).rows[0].is_active).toBe(false);
+});
+
 it.each(['succeeded', 'failed', 'reconciliation'])("preserves acceptance when a late resend finishes as %s", async outcome => {
   await provision();
   await db.exec(`reset role;update private.admin_invitations set updated_at=now()-interval '2 minutes' where id='${invite}';`);
@@ -67,7 +108,7 @@ it("allows active administrators a paged allowlisted list without emails or dire
   await expect(db.exec("update public.profiles set is_active=true")).rejects.toThrow();
   await expect(db.query("select * from private.system_operator")).rejects.toThrow();
 });
-it.each(["invite", "resend", "cancel", "activate", "deactivate"])("denies a direct forged operator %s RPC from an ordinary administrator", async command => {
+it.each(["invite", "renew", "resend", "cancel", "activate", "deactivate"])("denies a direct forged operator %s RPC from an ordinary administrator", async command => {
   await caller(peer);
   await expect(begin(command)).rejects.toThrow(/permission denied/);
   await expect(db.query("select public.finish_admin_invitation($1,$2,'succeeded',$3)", [actor, invite, peer])).rejects.toThrow();
@@ -220,6 +261,22 @@ async function failedInvitation() {
   await db.exec(`reset role;update private.admin_invitations set updated_at=now()-interval '2 minutes',expires_at=now()-interval '1 minute' where id='${invite}'`);
   return revision('admin_invitations', invite);
 }
+it.each([peer,inactive,stranger])('denies trusted renewal for non-operator %s',async other=>{
+ const rev=await expiredBoundInvitation();
+ await expect(db.query('select public.begin_admin_command($1,$2,$3,$4,$5,null,null,$6,3600,60)',[other,id(70),'renew',invite,rev,'Recipient ready'])).rejects.toThrow(/Operator/);
+});
+it('rolls back renewal expiry and reservation when audit insertion fails',async()=>{
+ const rev=await expiredBoundInvitation();await db.exec(`reset role;create function public.fail_renew_audit() returns trigger language plpgsql as $audit$begin if new.entity_id='${id(70)}'::uuid then raise exception 'Renewal audit unavailable';end if;return new;end;$audit$;create trigger fail_renew before insert on public.audit_logs for each row execute function public.fail_renew_audit()`);
+ await caller(actor,'service_role');await expect(begin('renew',id(70),invite,rev,null,null,'Recipient ready')).rejects.toThrow(/audit unavailable/);
+ await db.exec('reset role');expect((await db.query<{state:string;revision:string;expired:boolean}>('select state,updated_at::text revision,expires_at<now() expired from private.admin_invitations where id=$1',[invite])).rows[0]).toEqual({state:'provider_accepted',revision:rev,expired:true});
+ expect((await db.query('select id from private.admin_operations where id=$1',[id(70)])).rows).toHaveLength(0);
+});
+it.each(['succeeded','failed','reconciliation'])('preserves acceptance when renewal completion is late: %s',async outcome=>{
+ const rev=await expiredBoundInvitation();await begin('renew',id(70),invite,rev,null,null,'Recipient ready');
+ await db.exec(`reset role;update auth.users set email_confirmed_at=now() where id='${newUser}'`);await caller(newUser);await db.query('select public.confirm_admin_invitation()');
+ await caller(actor,'service_role');await db.query('select public.finish_admin_invitation($1,$2,$3,$4)',[actor,id(70),outcome,outcome==='succeeded'?newUser:null]);
+ await db.exec('reset role');expect((await db.query<{state:string}>('select state from private.admin_invitations where id=$1',[invite])).rows[0].state).toBe('accepted');
+});
 it('reissues a definitively failed unbound invitation with a fresh audited operation and lifetime', async () => {
   const rev = await failedInvitation();
   expect(await begin('reissue', id(60), invite, rev, null, null, 'Mail service recovered')).toMatchObject({ execute: true, status: 'pending' });

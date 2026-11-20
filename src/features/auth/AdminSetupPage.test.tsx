@@ -66,3 +66,54 @@ it("validates confirmation before requesting a password update", async () => {
   expect(screen.getByText("Passwords must match.")).toBeInTheDocument();
   expect(getSupabase().auth.updateUser).not.toHaveBeenCalled();
 });
+
+async function setupForm() {
+ vi.mocked(getSupabase().auth.getUser).mockResolvedValue({data:{user:{id:'fictional-setup',email_confirmed_at:'2026-11-16'}},error:null} as never);
+ render(<MemoryRouter><AdminSetupPage/></MemoryRouter>);
+ await screen.findByLabelText('New password');
+}
+it('offers independent accessible password visibility controls and a length hint',async()=>{
+ await setupForm();const user=userEvent.setup();
+ expect(screen.getByLabelText('New password')).toHaveAccessibleDescription(/12 characters/);
+ expect(screen.queryByText(/Authenticator setup/)).not.toBeInTheDocument();
+ await user.type(screen.getByLabelText('New password'),'FictionalSecret123!');
+ await user.click(screen.getByRole('button',{name:'Show new password'}));
+ expect(screen.getByLabelText('New password')).toHaveAttribute('type','text');
+ expect(screen.getByLabelText('Confirm password')).toHaveAttribute('type','password');
+ await user.click(screen.getByRole('button',{name:'Hide new password'}));
+ expect(screen.getByLabelText('New password')).toHaveAttribute('type','password');
+ await user.click(screen.getByRole('button',{name:'Show confirmation password'}));
+ expect(screen.getByLabelText('Confirm password')).toHaveAttribute('type','text');
+ expect(getSupabase().auth.updateUser).not.toHaveBeenCalled();
+});
+it('announces a match only for matching passwords of at least twelve characters',async()=>{
+ await setupForm();const user=userEvent.setup();
+ await user.type(screen.getByLabelText('New password'),'short');await user.type(screen.getByLabelText('Confirm password'),'short');
+ expect(screen.queryByText('Passwords match.')).not.toBeInTheDocument();
+ await user.clear(screen.getByLabelText('New password'));await user.clear(screen.getByLabelText('Confirm password'));
+ await user.type(screen.getByLabelText('New password'),'FictionalSecret123!');await user.type(screen.getByLabelText('Confirm password'),'FictionalSecret123!');
+ expect(screen.getByRole('status')).toHaveTextContent('Passwords match.');
+ await user.type(screen.getByLabelText('Confirm password'),'x');expect(screen.queryByText('Passwords match.')).not.toBeInTheDocument();
+});
+it.each([['same_password','Choose a password different from your current password.'],['weak_password','Choose a stronger password']])('explains provider %s without exposing provider details',async(code,message)=>{
+ await setupForm();vi.mocked(getSupabase().auth.updateUser).mockResolvedValue({error:{code,message:'sensitive provider response'}} as never);
+ const user=userEvent.setup();await user.type(screen.getByLabelText('New password'),'FictionalSecret123!');await user.type(screen.getByLabelText('Confirm password'),'FictionalSecret123!');await user.click(screen.getByRole('button',{name:'Set password'}));
+ expect(await screen.findByText(new RegExp(message))).toBeInTheDocument();expect(screen.queryByText('sensitive provider response')).not.toBeInTheDocument();
+ expect(getSupabase().rpc).not.toHaveBeenCalled();
+});
+
+it('explains an expired invitation session without a misleading password reset instruction',async()=>{
+ await setupForm();vi.mocked(getSupabase().auth.updateUser).mockResolvedValue({error:{code:'session_expired',status:401}} as never);
+ const user=userEvent.setup();await user.type(screen.getByLabelText('New password'),'FictionalSecret123!');await user.type(screen.getByLabelText('Confirm password'),'FictionalSecret123!');await user.click(screen.getByRole('button',{name:'Set password'}));
+ expect(await screen.findByText('Your invitation session has expired. Open the latest invitation or ask the System Operator for help.')).toBeInTheDocument();expect(getSupabase().rpc).not.toHaveBeenCalled();
+});
+
+it.each(['/admin/setup#error=access_denied&error_code=otp_expired','/admin/setup?error=access_denied'])('does not reuse a retained session after a failed invitation callback: %s',async url=>{
+ window.history.replaceState(null,'',url);
+ try {
+  vi.mocked(getSupabase().auth.getUser).mockResolvedValue({data:{user:{id:'retained-session',email_confirmed_at:'2026-11-16'}},error:null} as never);
+  render(<MemoryRouter><AdminSetupPage/></MemoryRouter>);
+  expect(await screen.findByText('This invitation link has expired or could not be verified. Ask the System Operator for help.')).toBeInTheDocument();
+  expect(screen.queryByLabelText('New password')).not.toBeInTheDocument();expect(getSupabase().auth.getUser).not.toHaveBeenCalled();expect(getSupabase().auth.updateUser).not.toHaveBeenCalled();
+ } finally { window.history.replaceState(null,'','/'); }
+});

@@ -15,6 +15,12 @@ function setup() {
   }));
   return { deps, send };
 }
+it('accepts an explicit renewal reason and uses only the reserved recipient',async()=>{
+ const {deps,send}=setup();const renewal={id,command:'renew',target:id,revision:'2026-11-16T00:00:00Z',reason:'Recipient ready'};
+ expect(await(await send(renewal)).json()).toEqual({status:'succeeded'});
+ expect(deps.begin).toHaveBeenCalledWith('verified-actor',renewal);expect(deps.invite).toHaveBeenCalledWith('server@example.test');
+ expect((await send({...renewal,reason:undefined})).status).toBe(400);
+});
 it("denies anonymous requests before privileged work", async () => {
   const { deps, send } = setup(); expect((await send(command, "")).status).toBe(401); expect(deps.begin).not.toHaveBeenCalled();
 });
@@ -23,7 +29,7 @@ it.each([null, { id: "unapproved" }])("denies unapproved or invalid provider ide
   vi.mocked(deps.access).mockResolvedValue({ active: false, operator: false });
   expect([401, 403]).toContain((await send()).status); expect(deps.begin).not.toHaveBeenCalled();
 });
-it.each(["invite", "resend", "cancel", "activate", "deactivate"])("denies ordinary active admin %s before parsing/provider calls", async action => {
+it.each(["invite", "renew", "resend", "cancel", "activate", "deactivate"])("denies ordinary active admin %s before parsing/provider calls", async action => {
   const { deps, send } = setup(); vi.mocked(deps.access).mockResolvedValue({ active: true, operator: false });
   expect((await send({ ...command, command: action })).status).toBe(403); expect(deps.invite).not.toHaveBeenCalled(); expect(deps.begin).not.toHaveBeenCalled();
 });

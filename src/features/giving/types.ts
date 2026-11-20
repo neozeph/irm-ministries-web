@@ -19,6 +19,18 @@ export interface GivingTransaction {
   status: "posted" | "draft";
 }
 export type GivingType = (typeof givingTypes)[number];
+const saveMessages = {
+  conflict: "This receipt changed or is no longer available. Your draft is retained. Copy any changes you need before closing this draft and refreshing records.",
+  denied: "Your administrator access could not be verified. Your draft is retained. Sign in again before saving.",
+  invalid: "Invalid giving details. Check the fields before saving; your draft is retained.",
+  unconfirmed: "Save could not be confirmed. Refresh records before retrying; your draft has been retained.",
+};
+export class GivingSaveError extends Error {
+  constructor(readonly reason: keyof typeof saveMessages) {
+    super(saveMessages[reason]);
+    this.name = "GivingSaveError";
+  }
+}
 export const givingMethods = [
   "Cash",
   "GCash",

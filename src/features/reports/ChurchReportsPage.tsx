@@ -11,6 +11,7 @@ import { StatCard } from "../../ui/StatCard";
 import { ExportDropdown } from "../../ui/ExportDropdown";
 import { Button } from "../../ui/Button";
 import { MobileExportAction } from "../../ui/MobileExportAction";
+import { Pagination } from "../../ui/Pagination";
 import { BarChart, LineChart, PieChart } from "../../ui/Charts";
 import { GroupTag } from "../../ui/GroupTag";
 import { memberInitials } from "../members/memberPresentation";
@@ -66,6 +67,10 @@ export function ChurchReportsPage({
     queryFn: () => repository.report(date),
   });
   const r = query.data;
+  const [attendeePosition, setAttendeePosition] = useState({ period: "", page: 1 });
+  const attendeePage = attendeePosition.period === date
+    ? Math.min(attendeePosition.page, Math.max(1, Math.ceil((r?.topAttendees.length ?? 0) / 10))) : 1;
+  const attendeeRows = r?.topAttendees.slice((attendeePage - 1) * 10, attendeePage * 10) ?? [];
   return (
     <WorkspacePage connected title="Reports" description="">
       <TableToolbar label="Reporting period">
@@ -145,13 +150,16 @@ export function ChurchReportsPage({
             <Panel title="Attendance per Service"><BarChart label="Attendance per Service" data={r.services.map(service=>({label:formatDemoDate(service.date),value:service.count}))}/></Panel>
           </div>
           <Panel title="Faithful Attendees" className="mt-6">
-            {r.topAttendees.length?<div className="faithful-table-scroll" role="region" aria-label="Faithful attendees table" tabIndex={0}>
+            {r.topAttendees.length?<><div className="faithful-table-scroll" role="region" aria-label="Faithful attendees table" tabIndex={0}>
               <table className="demo-table faithful-table"><thead><tr><th>Member</th><th>Group</th><th>Services attended</th></tr></thead>
-              <tbody>{r.topAttendees.map(member=><tr key={member.id}>
+              <tbody>{attendeeRows.map(member=><tr key={member.id}>
                 <th scope="row"><span className="member-identity"><span className={`member-avatar ${groupClasses[member.group]}`} aria-hidden="true">{memberInitials(member.name)}</span>{member.name}</span></th>
                 <td><GroupTag group={member.group}/></td><td>{member.count} / {r.servicesHeld}</td>
               </tr>)}</tbody></table>
-            </div>:<p>No attendance in this period.</p>}
+            </div>
+            <Pagination page={attendeePage} total={r.topAttendees.length} pageSize={10}
+              onPage={page=>setAttendeePosition({period:date,page})} label="Faithful attendees"/>
+            </>:<p>No attendance in this period.</p>}
           </Panel>
           <Panel title="Export Data" className="mt-6 report-export-panel">
             <div className="workspace-actions">
