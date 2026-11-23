@@ -1,7 +1,7 @@
 import { useEffect, useRef, useState } from "react";
 import { useForm, type Resolver } from "react-hook-form";
 import { useQuery } from "@tanstack/react-query";
-import { loaderKey } from "../../hooks/useDemoQuery";
+import { loaderKey } from "../../utils/loaderKey";
 import { Modal } from "../../ui/Modal";
 import { TextField } from "../../ui/TextField";
 import { SelectField } from "../../ui/SelectField";

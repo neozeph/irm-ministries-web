@@ -1,6 +1,6 @@
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
 import toast from "react-hot-toast";
-import { loaderKey } from "../../hooks/useDemoQuery";
+import { loaderKey } from "../../utils/loaderKey";
 import { privateCacheEpoch } from "../../services/queryClient";
 import type { GivingDraft, GivingFilters, GivingRepository } from "./types";
 export function useGiving(

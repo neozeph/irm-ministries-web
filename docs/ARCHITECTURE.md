@@ -1,5 +1,9 @@
 # Frontend architecture
 
+Specs [002](specifications/improvements/002-attendance-loading.spec.md) and [003](specifications/improvements/003-report-query-performance.spec.md) add locally verified read RPCs for bounded service rosters and aggregated, paginated reports. The frontend requires migrations 014/015 before deployment. Rosters return 20 members with whole-service totals; report pages return database weekly sums and ten ranked members. Confirmed attendance writes invalidate roster queries. Hosted deployment/acceptance remains separate.
+
+Current source, November 22: Dashboard and Reports routes use `ChurchDashboard` and `ChurchReportsPage` with the protected analytics services. All production features use connected repositories. Superseded demo and membership overview screens have been removed. Member test fixtures live under `src/test/fixtures/` and are explicitly injected; production auth and logout clear private caches without importing demo stores. Shared repository query identity lives in `src/utils/loaderKey.ts`. Earlier dated delivery notes below are historical.
+
 November 16 email acceptance: [P3-10](reports/P3_10_STAGING_EMAIL_ACCEPTANCE.md) passes controlled live invite/resend, cooldown, recorded idempotent results and cancellation with an inactive account. The user confirmed both Gmail messages and correct branding. Recovery-email delivery and successful hosted reissue of the prior recipient remain untested. PM staging sign-off and hosted CI are still open. Production HOLD.
 
 Current reissue update: [P3-08](reports/P3_08_REISSUE_IMPLEMENTATION.md) implements audited failed-invitation reissue and applies migration 011 plus function version 2 to disposable staging only. Brevo host/rate settings are verified and credentials are user-reported corrected. The approved [P3-09 recovery](reports/P3_09_SCOPED_SMTP_RECOVERY.md) is applied: the failed SMTP attempt is reconciled with audit history preserved. Successful live delivery/resend remains open. Earlier counts/deployment notes below are historical. Production HOLD.
@@ -105,11 +109,11 @@ Login links to two lazy route boundaries: /admin/forgot-password and /admin/rese
 
 ## Connected membership overview sprint
 
-Production Dashboard and Reports routes use MemberDashboard and MembershipReportsPage in their own feature folders. Both consume the existing authorized Members query/repository without a second data copy or fixture fallback. Derived functions own month/category/recent ordering and report filters; Members mutations update their shared cache. Legacy demo dashboard/report components remain isolated from these routes. No authentication, hosted configuration, migrations, or dependencies changed. See [sprint record](sprints/membership-overview.md).
+Historical: `MemberDashboard` and `MembershipReportsPage` previously shared the Members repository. They were superseded by the church analytics routes and removed during the November 22 cleanup, together with their exclusive helpers and tests. See the retained [sprint record](sprints/membership-overview.md) for the earlier delivery.
 
 ## Shared management dialogs
 
-Modal in src/ui owns native dialog/top-layer behavior, focus, scroll locking and pending dismissal protection. Feature forms own React Hook Form values, validation and their existing persistence handlers. Member requests retain revision-aware Supabase integration. Attendance session/subject correction dialogs and the new member attendance entry dialog use only the fictional demo repository, with duplicate checks and immutable reasoned history. See [modal sprint](sprints/modal-forms.md).
+Modal in src/ui owns native dialog/top-layer behavior, focus, scroll locking and pending dismissal protection. Feature forms own React Hook Form values, validation and their existing persistence handlers. Member requests retain revision-aware Supabase integration. Historical attendance session/subject correction and submission-review dialogs were demo-only and have been removed. Connected service creation and member attendance remain. See the historical [modal sprint](sprints/modal-forms.md).
 
 ## Workspace refinement
 

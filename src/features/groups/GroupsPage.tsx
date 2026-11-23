@@ -3,17 +3,18 @@ import { Link } from "react-router-dom";
 import { WorkspacePage } from "../../components/workspace/WorkspacePage";
 import { Panel } from "../../ui/Panel";
 import { QueryState } from "../../ui/QueryState";
-import { supabaseMembersRepository } from "../../services/apiMembers";
+import { useQuery } from "@tanstack/react-query";
+import { loadGroupSummary } from "../../services/apiGroups";
+import { loaderKey } from "../../utils/loaderKey";
+import type { GroupSummary } from "./types";
 import { categories } from "../members/types";
-import { useMembers } from "../members/useMembers";
 import { MemberAvatar } from "../members/components/MemberAvatar";
-import type { MemberRepository } from "../members/data/repository.types";
 export function GroupsPage({
-  repository = supabaseMembersRepository,
+  loadGroups = loadGroupSummary,
 }: {
-  repository?: MemberRepository;
+  loadGroups?: () => Promise<GroupSummary[]>;
 }) {
-  const query = useMembers(repository, true);
+  const query = useQuery({queryKey:["member-groups",loaderKey(loadGroups)],queryFn:loadGroups});
   return (
     <WorkspacePage
       connected
@@ -22,30 +23,30 @@ export function GroupsPage({
       description="The five primary membership groups in your member directory."
 
     >
-      <QueryState {...query} label="membership groups">
+      <QueryState loading={query.isPending} error={query.isError ? "Membership groups could not be loaded. Check your access or connection." : undefined} retry={() => {void query.refetch();}} label="membership groups">
         <p className="field-hint mb-6">
           Each member belongs to one primary group. Manage assignments through
           the member directory.
         </p>
         <div className="groups-grid">
           {categories.map((group) => {
-            const members = (query.data ?? []).filter(
-              (member) => member.category === group,
-            );
+            const summary = query.data?.find(row => row.category === group);
+            const members = summary?.sample ?? [];
+            const total = summary?.total ?? 0;
             return (
               <Panel
                 key={group}
                 title={group}
                 className="group-card"
-                description={`${members.filter(m => m.status === "active").length} active members`}
+                description={`${summary?.active ?? 0} active members`}
               >
-                <p className={`group-count ${groupClasses[group]}`} aria-label={`${members.length} members`}>{members.length}</p>
-                {members.length ? <div className="group-members">
+                <p className={`group-count ${groupClasses[group]}`} aria-label={`${total} members`}>{total}</p>
+                {total ? <div className="group-members">
                   {members.slice(0, 4).map((member, index) => (
                     <span key={member.id} className={index >= 2 ? "group-avatar-extra" : ""}><MemberAvatar member={member} /></span>
                   ))}
-                  {members.length > 4 && <span className="group-meta group-overflow-desktop">+{members.length - 4}</span>}
-                  {members.length > 2 && <span className="group-meta group-overflow-mobile">+{members.length - 2}</span>}
+                  {total > 4 && <span className="group-meta group-overflow-desktop">+{total - 4}</span>}
+                  {total > 2 && <span className="group-meta group-overflow-mobile">+{total - 2}</span>}
                 </div> : <p className="group-meta group-empty">No members assigned</p>}
                 <Link
                   className="text-link group-view-link"

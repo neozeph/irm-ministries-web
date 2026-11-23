@@ -1,10 +1,10 @@
 import { expect, it, vi } from "vitest";
 import { MemoryRouter, Routes, Route } from "react-router-dom";
 import userEvent from "@testing-library/user-event";
-import { fireEvent, render, screen, within, waitFor } from "../../test/render";
-import { useQueryClient } from "@tanstack/react-query";
+import { act, fireEvent, render, screen, within, waitFor } from "../../test/render";
+import { useQueryClient, useQuery } from "@tanstack/react-query";
 import { clearPrivateCache } from "../../services/queryClient";
-import { attendanceKeys } from "./useServices";
+import { attendanceKeys, useCreateService } from "./useServices";
 import { useAttendanceUpdates } from "./useServiceAttendance";
 import { AttendancePage } from "./AttendancePage";
 import { ServiceAttendancePage } from "./ServiceAttendancePage";
@@ -65,13 +65,19 @@ function setup(initial = "/admin/attendance", empty = false) {
       ];
   let records: ServiceAttendance[] = [];
   const repo: AttendanceRepository = {
-    listServices: vi.fn(async () =>
-      services.map((s) => ({
-        ...s,
-        presentCount: records.filter((r) => r.serviceId === s.id && r.isPresent)
-          .length,
-      })),
-    ),
+    rosterPage: vi.fn(async (serviceId, filters) => {
+      const matches = members.filter(m => m.name.toLowerCase().includes(filters.search.trim().toLowerCase()) && (!filters.group || m.category === filters.group));
+      const page = Math.min(filters.page, Math.max(1, Math.ceil(matches.length / filters.size)));
+      const current = matches.slice((page - 1) * filters.size, page * filters.size);
+      return { members: current, records: records.filter(r => r.serviceId === serviceId && current.some(m => m.id === r.memberId)),
+        total: matches.length, page, memberTotal: members.length, presentTotal: records.filter(r => r.serviceId === serviceId && r.isPresent).length };
+    }),
+    page: vi.fn(async (requested,size,range) => {
+      const matches=services.filter(service=>!range || (service.date>=range.from && service.date<=range.to))
+        .sort((a,b)=>b.date.localeCompare(a.date)||b.time.localeCompare(a.time)||a.id.localeCompare(b.id));
+      const page=Math.min(requested,Math.max(1,Math.ceil(matches.length/size)));
+      return {rows:matches.slice((page-1)*size,page*size).map(service=>({...service,presentCount:records.filter(record=>record.serviceId===service.id&&record.isPresent).length})),total:matches.length,page,memberTotal:members.length};
+    }),
     getService: vi.fn(async (id) => services.find((s) => s.id === id) ?? null),
     createService: vi.fn(async (draft) => {
       const service = {
@@ -83,9 +89,6 @@ function setup(initial = "/admin/attendance", empty = false) {
       services = [...services, service];
       return service;
     }),
-    listAttendance: vi.fn(async (id) =>
-      records.filter((r) => r.serviceId === id),
-    ),
     setPresent: vi.fn(async (serviceId, memberId, isPresent) => {
       const saved = {
         id:
@@ -106,11 +109,6 @@ function setup(initial = "/admin/attendance", empty = false) {
       return saved;
     }),
   };
-  const memberRepository = {
-    list: vi.fn(async () => members),
-    save: vi.fn(),
-    setStatus: vi.fn(),
-  };
   render(
     <MemoryRouter
       initialEntries={[initial]}
@@ -121,7 +119,6 @@ function setup(initial = "/admin/attendance", empty = false) {
           element={
             <AttendancePage
               repository={repo}
-              memberRepository={memberRepository}
             />
           }
         />
@@ -130,14 +127,13 @@ function setup(initial = "/admin/attendance", empty = false) {
           element={
             <ServiceAttendancePage
               repository={repo}
-              memberRepository={memberRepository}
             />
           }
         />
       </Routes>
     </MemoryRouter>,
   );
-  return { repo, memberRepository, snapshot: () => records };
+  return { repo, snapshot: () => records };
 }
 it("lists services most recent first, opens details and shows every member initially absent", async () => {
   setup();
@@ -266,14 +262,14 @@ it("filters members by name and group without changing service totals", async ()
   expect(screen.getByText("0 present / 4 members")).toBeInTheDocument();
   await userEvent.type(screen.getByRole("searchbox"), "not found");
   expect(
-    screen.getByRole("heading", { name: "No matching members" }),
+    await screen.findByRole("heading", { name: "No matching members" }),
   ).toBeInTheDocument();
   await userEvent.click(screen.getByRole("button", { name: "Reset filters" }));
-  expect(screen.getAllByRole("checkbox")).toHaveLength(4);
+  await waitFor(() => expect(screen.getAllByRole("checkbox")).toHaveLength(4));
 });
 it("does not show unchecked members as authoritative when attendance loading fails", async () => {
   const { repo } = setup("/admin/attendance/s1");
-  vi.mocked(repo.listAttendance).mockRejectedValueOnce(new Error("denied"));
+  vi.mocked(repo.rosterPage).mockRejectedValueOnce(new Error("denied"));
   expect(
     await screen.findByText(/Attendance could not be loaded/),
   ).toBeInTheDocument();
@@ -324,10 +320,10 @@ it("blocks repeated service submission/dismissal while saving and retains fields
 it("does not restore attendance cache or success feedback after an account-cache clear", async () => {
   let finish!: (record: ServiceAttendance) => void;
   const repo: AttendanceRepository = {
-    listServices: vi.fn(),
+    rosterPage: vi.fn(),
+    page: vi.fn(),
     getService: vi.fn(),
     createService: vi.fn(),
-    listAttendance: vi.fn(),
     setPresent: vi.fn(
       () =>
         new Promise<ServiceAttendance>((resolve) => {
@@ -400,4 +396,33 @@ it("filters service dates and navigates on row double click",async()=>{
  expect(screen.queryByRole("button",{name:"Refresh attendance"})).not.toBeInTheDocument();
  expect(document.querySelector(".attendance-person .group-tag")).toBeNull();
  expect(screen.getByRole("navigation",{name:"Service navigation"})).toContainElement(screen.getByRole("button",{name:"Export"}));
+});
+
+const cacheService:ChurchService={id:'cache-service',date:'2020-11-08',time:'08:00',createdAt:'now',presentCount:0};
+function cacheRepository(createService:AttendanceRepository['createService']):AttendanceRepository {
+ return {page:vi.fn(),rosterPage:vi.fn(),getService:vi.fn(),createService,setPresent:vi.fn()};
+}
+it('013 refreshes cached dashboard/report queries after confirmed service creation',async()=>{
+ let version=0;const repo=cacheRepository(async()=>{version++;return cacheService;});
+ function Harness(){
+  const dashboard=useQuery({queryKey:['church-analytics','dashboard','service-test'],queryFn:async()=>version,staleTime:Infinity});
+  const report=useQuery({queryKey:['church-analytics','report','service-test','2020-11-01',1],queryFn:async()=>version,staleTime:Infinity});
+  const create=useCreateService(repo);return <><p>Dashboard version: {dashboard.data}</p><p>Report version: {report.data}</p><button onClick={()=>create.mutate({date:cacheService.date,time:cacheService.time})}>Create test service</button></>;
+ }
+ render(<Harness/>);await screen.findByText('Dashboard version: 0');await screen.findByText('Report version: 0');await userEvent.click(screen.getByRole('button',{name:'Create test service'}));
+ expect(await screen.findByText('Dashboard version: 1')).toBeInTheDocument();expect(await screen.findByText('Report version: 1')).toBeInTheDocument();
+});
+it('013 does not refetch analytics after failed service creation',async()=>{
+ const load=vi.fn(async()=>0),repo=cacheRepository(async()=>{throw Error('Fictional service failure');});
+ function Harness(){const summary=useQuery({queryKey:['church-analytics','dashboard','failure'],queryFn:load,staleTime:Infinity});const create=useCreateService(repo);
+  return <><p>Summary version: {summary.data}</p><button onClick={()=>create.mutate({date:cacheService.date,time:cacheService.time})}>Create failing service</button>{create.isError&&<p>Creation failed</p>}</>;
+ }
+ render(<Harness/>);await screen.findByText('Summary version: 0');await userEvent.click(screen.getByRole('button',{name:'Create failing service'}));await screen.findByText('Creation failed');expect(load).toHaveBeenCalledTimes(1);
+});
+it('013 ignores late service creation after clearing the private cache',async()=>{
+ let finish!:(service:ChurchService)=>void;const pending=new Promise<ChurchService>(resolve=>{finish=resolve;}),repo=cacheRepository(()=>pending);let cache!:ReturnType<typeof useQueryClient>;
+ function Harness(){cache=useQueryClient();const create=useCreateService(repo);return <><button disabled={create.isPending} onClick={()=>{cache.setQueryData(['church-analytics','dashboard','late-service'],{members:0});create.mutate({date:cacheService.date,time:cacheService.time});}}>Start service creation</button><button onClick={()=>clearPrivateCache(cache)}>Clear service session</button></>;}
+ render(<Harness/>);await userEvent.click(screen.getByRole('button',{name:'Start service creation'}));await userEvent.click(screen.getByRole('button',{name:'Clear service session'}));
+ await act(async()=>{finish(cacheService);await pending;});await waitFor(()=>expect(screen.getByRole('button',{name:'Start service creation'})).toBeEnabled());
+ expect(cache.getQueryData(attendanceKeys.service(repo,cacheService.id))).toBeUndefined();expect(cache.getQueryCache().findAll({queryKey:['church-analytics']})).toEqual([]);expect(screen.queryByText('Service created.')).not.toBeInTheDocument();
 });

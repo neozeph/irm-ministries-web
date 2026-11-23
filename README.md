@@ -1,20 +1,16 @@
 # IRM Ministries Website & ChMS
 
-Staging, November 15: [P3-06 acceptance evidence](docs/reports/P3_06_STAGING_ACCEPTANCE.md) covers real User Management checks on the separate staging project. Successful live resend and PM sign-off remain pending. Production remains HOLD. Run `npm run dev:staging` for its guarded local frontend; existing-project configuration is unchanged.
+The public church website and private administrator workspace use React, Vite, TypeScript, and Supabase. Members, Groups, services/attendance, Giving, Dashboard, Reports, Settings, and User Management have connected implementations. Public check-in is outside the current release. Production remains HOLD pending the operational release gates in [the project overview](docs/PROJECT.md).
 
-Local browser tests: [E2E setup and exact commands](docs/testing/e2e.md). Run `npm ci`, `npx playwright install chromium`, then `npm run test:e2e`. The suite uses fictional HTTP fixtures and blocks external requests. UM-01 is locally implemented, pending isolated staging acceptance. See [P3-01 verification report](docs/reports/P3_01_E2E_TESTING_FOUNDATION.md).
+Local browser tests: [E2E setup and exact commands](docs/testing/e2e.md). Run `npm ci`, `npx playwright install chromium`, then `npm run test:e2e`. The suite uses fictional HTTP fixtures and blocks external requests. These tests do not establish hosted Supabase acceptance. Run `npm run dev:staging` only for the separately configured staging frontend.
 
-User Management — November 15, 2026: local `/admin/users` provides a private paged administrator list and System Operator management workflows. It requires the reviewed pending migration 009, separately configured trusted Edge Function and operator bootstrap before connected use. Ordinary active admins have read-only list access; list emails are omitted. All active accounts retain full existing admin permissions. No roles/MFA changes or remote rollout. [Implementation and configuration handoff](docs/reports/USER_MANAGEMENT_IMPLEMENTATION.md). Production remains HOLD; older priority-only notes below describe the earlier stage.
+`/admin/users` provides a private paged administrator list and System Operator management workflows. Ordinary active administrators have read-only account-list access; list emails are omitted. All active accounts retain existing church-record permissions. Connected account management requires the database migrations, trusted Edge Function, and operator bootstrap described in [the implementation handoff](docs/reports/USER_MANAGEMENT_IMPLEMENTATION.md). Deployment and acceptance history remains in [the project overview](docs/PROJECT.md) and linked reports.
 
-Current scope — November 14, 2026: public check-in is removed; `/attendance` uses the homepage fallback. Administrator attendance and visitor-registration analytics remain. User Management is the next core priority, pending approved invitation and permission policy. Public content management remains separate. See [P1-03 roadmap and architecture proposal](docs/reports/P1_03_CHECKIN_REMOVAL_USER_MANAGEMENT.md). Production remains HOLD.
-
-**Revision II database update:** migrations 005?007 are applied after explicit user approval; hosted schema types are regenerated and the local Dashboard/Reports/Settings contracts are available. Existing accounts and records were preserved. No frontend deployment or hosted restore/erase was performed. [Execution record](docs/setup/REVISION_II_DEPLOYMENT.md).
-
-React + Vite + TypeScript starter for the IRM Ministries public website and private administration dashboard.
+The superseded demo screens have been retired. Production Members defaults to Supabase. Retained fictional repositories are explicitly injected by tests and are excluded from the production application.
 
 ## Project documentation
 
-Documentation distinguishes connected application features, demonstration modules, and proposed storage:
+Documentation records product scope, connected features, and deployment evidence:
 
 - [Project overview](docs/PROJECT.md)
 - [Functional requirements](docs/REQUIREMENTS.md)
@@ -25,6 +21,8 @@ Documentation distinguishes connected application features, demonstration module
 - [Administrator access specification](docs/ADMIN_ACCESS.md)
 
 Project documentation is maintained in `docs/` as a single source of truth. It records the initial administrator-only scope and exactly one primary category per member.
+
+Track cleanup and performance work in the [numbered improvement specs](docs/specifications/improvements/README.md). Specs include beginner explanations, acceptance checklists, verification evidence, and remaining deployment steps.
 
 ## Prerequisites
 
@@ -89,20 +87,20 @@ The public homepage and administrative workspace share the visual system in [doc
 - Approved public navigation, core values, and schedules are maintained in `src/content/publicContent.ts`; section components live in `src/components/sections/`. The landing brief supplies the mission, vision, location, and official Facebook link. Street address, phone, email, leadership, and event announcements remain unconfirmed.
 - PT Serif and DM Sans are served locally from `public/fonts/`; their font licenses are included there. No external font request is needed at runtime.
 
-Dashboard, Members, Groups and membership Reports use authorized Supabase member records. Attendance saves services and member presence through protected Supabase tables. Giving receipts are protected Supabase records; user management remains planned. See [service attendance delivery and verification](docs/sprints/service-attendance.md).
+Dashboard and Reports use protected church analytics, Groups reads the authorized directory, and Members persists membership records. Attendance saves services and member presence through protected Supabase tables. Giving receipts and administrator account operations have separate protected APIs. See [application architecture](docs/ARCHITECTURE.md).
 
 ## Routes
 
 - `/` — public landing page
-- `/admin/login` — admin login prototype
+- `/admin/login` — administrator sign-in
 - `/admin` — dashboard
 - `/admin/members`, `/admin/groups`, `/admin/attendance`, `/admin/giving`, `/admin/reports`, `/admin/settings`, `/admin/users`
 
 ## Important implementation status
 
-Supabase Auth authenticates approved administrators and guards the admin subtree. Members persists through the protected directory schema; Dashboard, Groups and Reports share that directory. Service attendance persists through the additive Services/attendance schema. Giving receipts persist through protected administrator operations. Real personal-data collection still requires privacy/retention/backup and release approval. Password recovery/email rate-limit troubleshooting is deferred; no authentication changes are part of this sprint.
+Supabase Auth authenticates approved administrators and guards the admin subtree. Members, services/attendance, Giving, analytics, Settings, and account management have connected implementations. Real personal-data collection still requires privacy, retention, backup, and release approval. Historical acceptance reports distinguish local checks from completed and outstanding staging checks.
 
-Next: verify service attendance in an authenticated hosted browser session and complete privacy, retention, backup and release checks.
+Release readiness is tracked in [the project overview](docs/PROJECT.md) and [production release plan](docs/setup/PRODUCTION_RELEASE_PLAN.md).
 
 ## Repository hygiene
 
@@ -118,15 +116,13 @@ Before the first commit, review `git status --short` and `git add --dry-run .`. 
 - `npm run test:watch`: watch tests during development.
 - `npm run typecheck`: TypeScript validation.
 
-Vitest 5, React Testing Library, user-event, jest-dom, and jsdom support test-first development. Vite was upgraded to 6.4.4 to use patched testing tooling; React and routing are unchanged. See [testing strategy](docs/testing/strategy.md) and [admin shell specification](docs/specifications/admin/shell.spec.md). All six admin features have dedicated folders and demonstration interfaces; see their specifications in `docs/specifications/admin/`. Lint is not configured.
+Vitest, React Testing Library, user-event, jest-dom, and jsdom support test-first development. See [testing strategy](docs/testing/strategy.md), [browser testing](docs/testing/e2e.md), and feature specifications in `docs/specifications/admin/`. Lint is not configured.
 
-## Admin demonstration data
+## Test fixtures
 
-Fictional records live in `src/mocks/fixtures/churchDemo.ts`. Feature-owned repositories under `src/features/*/data/` return isolated copies; no fixture is written to Supabase or browser storage. Legacy demo dashboard, reports and attendance retain these fixtures for isolated tests; production routes use connected repositories. Draft contributions are excluded from posted totals, and PHP/funds are illustrative only. Settings uses approved public content without simulated security switches.
+Retained member records and their in-memory repository live in `src/test/fixtures/`. Member interaction tests inject that repository explicitly. Browser tests use fictional HTTP responses under `e2e/`. No production module imports these fixtures, and no fixture is seeded into hosted Supabase.
 
-### Members sprint prototype
-
-Members supports Add, Edit, Archive, and Restore using fictional in-memory records. IDs remain stable, and other feature repositories read current member snapshots after navigation. Reloading the browser restores fixtures. No data is persisted or sent to Supabase; use fictional information only. See [Sprint 1](docs/specifications/admin/members-sprint-1.spec.md).
+Earlier prototype specifications and sprint reports remain as historical evidence, not current feature descriptions.
 
 ## Initial Supabase database
 
@@ -134,7 +130,7 @@ The protected administrator/member schema and additive Services/attendance migra
 
 ## Administrator login
 
-Use `/admin/login` to sign in with an approved active account. The owner requested password-only login; MFA is not mandatory. `/admin/setup` handles the invitation password setup. The `/admin` subtree now checks the Auth user and current approval before rendering. Members and service attendance persist through authorized Supabase requests. Password recovery troubleshooting remains deferred.
+Use `/admin/login` to sign in with an approved active account. The owner requested password-only login; MFA is not mandatory. `/admin/setup` handles invitation password setup. The `/admin` subtree checks the Auth user and current approval before rendering. Password recovery is available through `/admin/forgot-password` and `/admin/reset-password`; staging evidence and limitations are linked from the project overview.
 
 ## Connected Members
 

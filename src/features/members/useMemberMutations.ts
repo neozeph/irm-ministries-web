@@ -29,6 +29,8 @@ export function useMemberMutations(
     void client.invalidateQueries({
       queryKey: [...memberKeys.all(repository), "page"],
     });
+    void client.invalidateQueries({ queryKey: ["member-groups"] });
+    void client.invalidateQueries({ queryKey: ["church-analytics"] });
     void client.invalidateQueries({ queryKey: ["giving"] });
     void client.invalidateQueries({ queryKey: ["giving-options"] });
     void client.invalidateQueries({ queryKey: ["service-attendance"] });
@@ -47,7 +49,6 @@ export function useMemberMutations(
     onMutate,
     onSuccess: (member, _variables, context) => {
       if (!remember(member, context.epoch)) return;
-      void client.invalidateQueries({ queryKey: ["church-analytics"] });
       toast.success(
         connected
           ? "Member saved to Supabase."
@@ -103,6 +104,9 @@ export function useMemberMutations(
       void client.invalidateQueries({
         queryKey: [...memberKeys.all(repository), "page"],
       });
+      void client.invalidateQueries({ queryKey: ["member-groups"] });
+      void client.invalidateQueries({ queryKey: ["church-analytics"] });
+      void client.invalidateQueries({ queryKey: ["giving-options"] });
       toast.success("Member deleted.");
       void client.invalidateQueries({ queryKey: ["service-attendance"] });
     },

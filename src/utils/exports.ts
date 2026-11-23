@@ -170,6 +170,7 @@ export async function exportSheet(
   format: "csv" | "pdf",
   allowed: () => boolean = () => true,
 ) {
+  if (!allowed()) return;
   const blob =
     format === "csv"
       ? new Blob([csvText(sheet)], { type: "text/csv;charset=utf-8" })

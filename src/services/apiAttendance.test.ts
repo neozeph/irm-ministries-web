@@ -22,15 +22,13 @@ const record = {
 function chain() {
   const query = {
     select: vi.fn(),
-    order: vi.fn(),
     eq: vi.fn(),
-    range: vi.fn(),
     insert: vi.fn(),
     upsert: vi.fn(),
     single: vi.fn(),
     maybeSingle: vi.fn(),
   };
-  for (const key of ["select", "order", "eq", "insert", "upsert"] as const)
+  for (const key of ["select", "eq", "insert", "upsert"] as const)
     query[key].mockReturnValue(query);
   return query;
 }
@@ -44,25 +42,14 @@ beforeEach(() => {
   vi.mocked(getSupabase().from).mockImplementation(
     (table) => (table === "services" ? services : attendance) as never,
   );
-  services.range.mockResolvedValue({ data: [service], error: null });
   services.single.mockResolvedValue({ data: service, error: null });
   services.maybeSingle.mockResolvedValue({ data: service, error: null });
-  attendance.range.mockResolvedValue({ data: [record], error: null });
   attendance.single.mockResolvedValue({ data: record, error: null });
 });
-it("maps services and counts only present records using explicit scoped reads", async () => {
-  const result = await repository.listServices();
-  expect(result[0]).toEqual({
-    id: service.id,
-    date: service.service_date,
-    time: "08:00",
-    createdAt: "now",
-    presentCount: 1,
-  });
-  expect(attendance.eq).toHaveBeenCalledWith("is_present", true);
-  expect(services.order).toHaveBeenCalledWith("service_date", {
-    ascending: false,
-  });
+it("maps a bounded service page with database presence and membership totals",async()=>{
+ vi.mocked(getSupabase().rpc).mockResolvedValueOnce({data:{rows:[{...service,present_count:1}],total:12,page:2,memberTotal:4},error:null} as never);
+ expect(await repository.page(2,10)).toEqual({rows:[{id:service.id,date:service.service_date,time:'08:00',createdAt:'now',presentCount:1}],total:12,page:2,memberTotal:4});
+ expect(getSupabase().rpc).toHaveBeenCalledWith('list_service_page',{p_page:2,p_size:10});expect(getSupabase().from).not.toHaveBeenCalled();
 });
 it("validates calendar/time before requests and submits only date/time", async () => {
   await expect(
@@ -94,32 +81,23 @@ it("upserts the explicit boolean by unique service/member and returns confirmed 
     { onConflict: "service_id,member_id" },
   );
 });
-it("reads every page and scopes attendance to exactly one service", async () => {
-  attendance.range
-    .mockResolvedValueOnce({
-      data: Array.from({ length: 500 }, (_, index) => ({
-        ...record,
-        id: "record" + index,
-      })),
-      error: null,
-    })
-    .mockResolvedValueOnce({ data: [record], error: null });
-  expect(await repository.listAttendance(service.id)).toHaveLength(501);
-  expect(attendance.eq).toHaveBeenCalledWith("service_id", service.id);
-  expect(attendance.range).toHaveBeenLastCalledWith(500, 999);
+it("looks up exactly one service and rejects malformed identifiers before reading",async()=>{
+ expect(await repository.getService('invalid')).toBeNull();expect(getSupabase().from).not.toHaveBeenCalled();
+ expect(await repository.getService(service.id)).toMatchObject({id:service.id,date:service.service_date,time:'08:00'});
+ expect(services.eq).toHaveBeenCalledWith('id',service.id);
 });
 it("fails closed for inactive approval and never replaces failed reads with defaults", async () => {
   vi.mocked(getSupabase().rpc).mockResolvedValueOnce({
     data: [{ is_active: false }],
     error: null,
   } as never);
-  await expect(repository.listServices()).rejects.toThrow(/access/);
+  await expect(repository.createService({date:"2026-11-11",time:"08:00"})).rejects.toThrow(/access/);
   expect(getSupabase().from).not.toHaveBeenCalled();
-  attendance.range.mockResolvedValueOnce({
+  services.maybeSingle.mockResolvedValueOnce({
     data: null,
     error: { message: "private diagnostic" },
   });
-  await expect(repository.listAttendance(service.id)).rejects.toThrow(
+  await expect(repository.getService(service.id)).rejects.toThrow(
     /could not be loaded/,
   );
   attendance.single.mockResolvedValueOnce({
@@ -130,20 +108,10 @@ it("fails closed for inactive approval and never replaces failed reads with defa
     repository.setPresent(service.id, "member", true),
   ).rejects.toThrow(/could not be saved/);
 });
-it("filters services before paging and counts only their present attendance",async()=>{
- const ranged={select:vi.fn(),gte:vi.fn(),lte:vi.fn(),order:vi.fn(),range:vi.fn()};
- for(const key of ["select","gte","lte","order"] as const)ranged[key].mockReturnValue(ranged);
- ranged.range.mockResolvedValue({data:[service],count:12,error:null});
- const tally={select:vi.fn(),in:vi.fn(),eq:vi.fn(),order:vi.fn(),range:vi.fn()};
- for(const key of ["select","in","eq","order"] as const)tally[key].mockReturnValue(tally);
- tally.range.mockResolvedValue({data:[{id:"r1",service_id:service.id},{id:"r2",service_id:service.id}],error:null});
- const directory={select:vi.fn(async()=>({count:4,error:null}))};
- vi.mocked(getSupabase().from).mockImplementation(table=>(table==="services"?ranged:table==="members"?directory:tally) as never);
- const result=await repository.page!(2,10,{from:"2026-11-01",to:"2026-11-30"});
- expect(result).toMatchObject({total:12,page:2,memberTotal:4,rows:[{presentCount:2}]});
- expect(ranged.gte).toHaveBeenCalledWith("service_date","2026-11-01");
- expect(ranged.lte).toHaveBeenCalledWith("service_date","2026-11-30");
- expect(ranged.range).toHaveBeenCalledWith(10,19);
- expect(tally.in).toHaveBeenCalledWith("service_id",[service.id]);
- expect(tally.eq).toHaveBeenCalledWith("is_present",true);
+it("loads the requested period page with confirmed aggregate counts and no direct table reads",async()=>{
+ vi.mocked(getSupabase().rpc).mockResolvedValueOnce({data:{rows:[{...service,present_count:2}],total:12,page:2,memberTotal:4},error:null} as never);
+ const result=await repository.page(2,10,{from:"2026-11-01",to:"2026-11-30"});
+ expect(result).toMatchObject({total:12,page:2,memberTotal:4,rows:[{id:service.id,date:service.service_date,time:"08:00",presentCount:2}]});
+ expect(getSupabase().rpc).toHaveBeenCalledWith("list_service_period_page",{p_from:"2026-11-01",p_to:"2026-11-30",p_page:2,p_size:10});
+ expect(getSupabase().from).not.toHaveBeenCalled();
 });

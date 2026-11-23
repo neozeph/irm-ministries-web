@@ -293,8 +293,28 @@ export type Database = {
       [_ in never]: never
     }
     Functions: {
+      begin_admin_command: {
+        Args: {
+          p_actor: string
+          p_command: string
+          p_cooldown_seconds?: number
+          p_email?: string
+          p_id: string
+          p_lifetime_seconds?: number
+          p_name?: string
+          p_reason?: string
+          p_revision?: string
+          p_target?: string
+        }
+        Returns: Json
+      }
       church_dashboard: { Args: never; Returns: Json }
       church_report: { Args: { p_month: string }; Returns: Json }
+      church_report_page: {
+        Args: { p_month: string; p_page?: number; p_size?: number }
+        Returns: Json
+      }
+      confirm_admin_invitation: { Args: never; Returns: boolean }
       delete_giving: {
         Args: { p_expected_updated_at: string; p_id: string }
         Returns: undefined
@@ -322,6 +342,16 @@ export type Database = {
         }
         Returns: Json
       }
+      finish_admin_invitation: {
+        Args: {
+          p_actor: string
+          p_auth_user_id?: string
+          p_error_code?: string
+          p_id: string
+          p_outcome: string
+        }
+        Returns: undefined
+      }
       get_admin_access: {
         Args: never
         Returns: {
@@ -332,6 +362,15 @@ export type Database = {
       get_my_admin_profile: { Args: never; Returns: string }
       giving_options: {
         Args: { p_kind: string; p_search?: string }
+        Returns: Json
+      }
+      list_admin_accounts: {
+        Args: {
+          p_page?: number
+          p_search?: string
+          p_size?: number
+          p_status?: string
+        }
         Returns: Json
       }
       list_giving: {
@@ -358,6 +397,21 @@ export type Database = {
         Args: { p_page?: number; p_size?: number }
         Returns: Json
       }
+      list_service_period_page: {
+        Args: { p_from: string; p_page?: number; p_size?: number; p_to: string }
+        Returns: Json
+      }
+      list_service_roster: {
+        Args: {
+          p_group?: string
+          p_page?: number
+          p_search?: string
+          p_service_id: string
+          p_size?: number
+        }
+        Returns: Json
+      }
+      member_group_summary: { Args: never; Returns: Json }
       preview_church_restore: { Args: { p_payload: Json }; Returns: Json }
       restore_church_backup: {
         Args: {
@@ -446,6 +500,7 @@ export type Database = {
           isSetofReturn: false
         }
       }
+      user_management_access: { Args: never; Returns: boolean }
     }
     Enums: {
       [_ in never]: never

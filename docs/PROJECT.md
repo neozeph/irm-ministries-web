@@ -65,11 +65,11 @@ Members do not need system accounts. Being a member does not grant dashboard acc
 
 ## Technology stack
 
-React, Vite, TypeScript, React Router, Tailwind CSS, and Lucide icons are present. Supabase's JavaScript client and CLI configuration are present, but the pages do not use the client. PostgreSQL, Supabase Auth, optional Supabase Storage, and Vercel deployment are planned. shadcn/ui is a requested component option, not an existing integration. See [Architecture](ARCHITECTURE.md).
+React, Vite, TypeScript, React Router, Tailwind CSS, and Lucide icons provide the frontend. TanStack Query, React Hook Form, and React Hot Toast support feature workflows. Connected services use Supabase Auth, PostgreSQL tables/RPCs, and the trusted account-management Edge Function. Supabase Storage is not required by the current workflows. Production hosting and release approval are separate from local implementation. See [Architecture](ARCHITECTURE.md).
 
 ## Scope
 
-The public homepage and connected administrator modules exist. Public check-in is excluded from the current release. User Management is prioritized for policy review before implementation; public content management remains separate. See [Requirements](REQUIREMENTS.md) and the [current audit](reports/PROJECT_CURRENT_STATE_AUDIT.md), qualified by subsequent P1 reports, for feature evidence.
+The public homepage and connected administrator modules exist, including User Management. Public check-in is excluded from the current release; public content management remains separate. Superseded demo screens have been removed and retained member fixtures are test-only. See [Requirements](REQUIREMENTS.md) and the dated delivery reports above for implementation and staging evidence. Local implementation does not imply production release approval.
 
 ## Out of scope for the initial system
 

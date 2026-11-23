@@ -27,8 +27,6 @@ import { MemberForm } from "./components/MemberForm";
 import { Notice } from "../../ui/Notice";
 import type { Member } from "./types";
 import type { MemberDraft } from "./memberValidation";
-import { loadMembers, membersRepository } from "./data/members.repository";
-import { deleteDemoMember } from "./data/members.store";
 import { Modal } from "../../ui/Modal";
 import { MemberAvatar } from "./components/MemberAvatar";
 import { MemberActions } from "./components/MemberActions";
@@ -36,13 +34,10 @@ import { MemberActions } from "./components/MemberActions";
 import { TableToolbar } from "../../ui/TableToolbar";
 import { manilaToday } from "./memberValidation";
 
-const demoRepository: MemberRepository = {
-  remove: deleteDemoMember,
-  list: loadMembers,
-  save: (draft, id) => membersRepository.save(draft, id),
-  setStatus: (id, status) => membersRepository.setStatus(id, status),
-};
-type MembersPageProps = { source?: "demo" | "supabase"; repository?: MemberRepository; initialGroup?: string };
+type MembersPageProps = { initialGroup?: string } & (
+  | { source?: "supabase"; repository?: MemberRepository }
+  | { source: "demo"; repository: MemberRepository }
+);
 export function MembersPage(props: MembersPageProps = {}) {
   return useInRouterContext() ? <RoutedMembers {...props} /> : <MembersContent {...props} />;
 }
@@ -52,7 +47,7 @@ function RoutedMembers(props: MembersPageProps) {
   return <MembersContent {...props} routeMemberId={memberId} closeRoute={() => navigate("/admin/members", {replace:true})} />;
 }
 function MembersContent({
-  source = "demo",
+  source = "supabase",
   repository: injectedRepository,
   initialGroup = "",
   routeMemberId, closeRoute,
@@ -63,9 +58,7 @@ function MembersContent({
   routeMemberId?: string;
   closeRoute?: () => void;
 } = {}) {
-  const repository =
-    injectedRepository ??
-    (source === "supabase" ? supabaseMembersRepository : demoRepository);
+  const repository = injectedRepository ?? supabaseMembersRepository;
   const queryClient = useQueryClient();
   const connected = source === "supabase";
   const allQuery = useMembers(repository, connected, !repository.page);

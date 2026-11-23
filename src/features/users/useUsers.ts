@@ -1,6 +1,6 @@
 import { useQuery, useQueryClient } from "@tanstack/react-query";
 import { useRef, useState } from "react";
-import { loaderKey } from "../../hooks/useDemoQuery";
+import { loaderKey } from "../../utils/loaderKey";
 import { privateCacheEpoch } from "../../services/queryClient";
 import type { AccountCommand, AccountFilters, UsersRepository } from "./types";
 export function useUsers(repository: UsersRepository, filters: AccountFilters) {

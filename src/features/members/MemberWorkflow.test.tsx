@@ -2,8 +2,8 @@ import { beforeEach, expect, it } from "vitest";
 import { render, screen, within } from "../../test/render";
 import userEvent from "@testing-library/user-event";
 import { MembersPage } from "./MembersPage";
-import { resetDemoMembers } from "./data/members.store";
-import { loadDashboard } from "../dashboard/data/dashboard.repository";
+import { resetDemoMembers, readDemoMembers } from "../../test/fixtures/members.store";
+import { demoMembersRepository } from "../../test/fixtures/membersRepository";
 beforeEach(() => resetDemoMembers());
 async function openAdd() {
   const user = userEvent.setup();
@@ -12,7 +12,7 @@ async function openAdd() {
   return user;
 }
 it("validates then creates a member, reveals it, and retains it after remount", async () => {
-  const view = render(<MembersPage />);
+  const view = render(<MembersPage source="demo" repository={demoMembersRepository} />);
   const user = await openAdd();
   const form = screen.getByRole("form", { name: "Add demonstration member" });
   expect(within(form).getByLabelText("Full name")).toHaveFocus();
@@ -35,9 +35,9 @@ it("validates then creates a member, reveals it, and retains it after remount", 
   expect(
     screen.getByRole("region", { name: "Member details" }),
   ).toHaveTextContent("YWAP");
-  expect((await loadDashboard()).members).toHaveLength(11);
+  expect(readDemoMembers()).toHaveLength(11);
   view.unmount();
-  render(<MembersPage />);
+  render(<MembersPage source="demo" repository={demoMembersRepository} />);
   await user.click(await screen.findByRole("button", { name: "Next page" }));
   expect(
     await screen.findByRole("button", { name: "View Demo New Person" }),
@@ -45,7 +45,7 @@ it("validates then creates a member, reveals it, and retains it after remount", 
 });
 it("edits and preserves ID, then archives and restores through filtered lists", async () => {
   const user = userEvent.setup();
-  render(<MembersPage />);
+  render(<MembersPage source="demo" repository={demoMembersRepository} />);
   await user.click(
     await screen.findByRole("button", { name: "View Demo Ana Santos" }),
   );
@@ -78,11 +78,11 @@ it("edits and preserves ID, then archives and restores through filtered lists", 
     screen.queryByRole("button", { name: "View Demo Ana Updated" }),
   ).not.toBeInTheDocument();
   expect(
-    (await loadDashboard()).members.find((m) => m.id === "DEMO-M01")?.status,
+    readDemoMembers().find((m) => m.id === "DEMO-M01")?.status,
   ).toBe("active");
 });
 it("cancel and Escape discard a draft without changing the directory", async () => {
-  render(<MembersPage />);
+  render(<MembersPage source="demo" repository={demoMembersRepository} />);
   const user = await openAdd();
   await user.type(screen.getByLabelText("Full name"), "Discard this draft");
   await user.click(screen.getByRole("button", { name: "Cancel" }));
@@ -91,5 +91,5 @@ it("cancel and Escape discard a draft without changing the directory", async () 
   await user.click(screen.getByRole("button", { name: "Add member" }));
   await user.keyboard("{Escape}");
   expect(screen.queryByRole("form")).not.toBeInTheDocument();
-  expect((await loadDashboard()).members).toHaveLength(10);
+  expect(readDemoMembers()).toHaveLength(10);
 });

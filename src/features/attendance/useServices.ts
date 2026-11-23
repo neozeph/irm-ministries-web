@@ -1,10 +1,9 @@
-import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
+import { useMutation, useQueryClient } from "@tanstack/react-query";
 import toast from "react-hot-toast";
-import { loaderKey } from "../../hooks/useDemoQuery";
+import { loaderKey } from "../../utils/loaderKey";
 import { privateCacheEpoch } from "../../services/queryClient";
 import type {
   AttendanceRepository,
-  ChurchService,
   ServiceDraft,
 } from "./serviceTypes";
 export const attendanceKeys = {
@@ -17,31 +16,6 @@ export const attendanceKeys = {
   records: (repository: AttendanceRepository, id: string) =>
     [...attendanceKeys.root(repository), "records", id] as const,
 };
-export function useServices(repository: AttendanceRepository, enabled = true) {
-  const query = useQuery({
-    queryKey: attendanceKeys.services(repository),
-    queryFn: () => repository.listServices(),
-    enabled,
-  });
-  return {
-    data: query.data
-      ?.slice()
-      .sort(
-        (a, b) =>
-          b.date.localeCompare(a.date) ||
-          b.time.localeCompare(a.time) ||
-          a.id.localeCompare(b.id),
-      ),
-    loading: query.isPending,
-    refreshing: query.isFetching && !query.isPending,
-    error: query.isError
-      ? "Services could not be loaded. Check your connection and administrator access."
-      : undefined,
-    retry: () => {
-      void query.refetch();
-    },
-  };
-}
 export function useCreateService(repository: AttendanceRepository) {
   const client = useQueryClient();
   return useMutation({
@@ -61,16 +35,10 @@ export function useCreateService(repository: AttendanceRepository) {
         attendanceKeys.service(repository, service.id),
         service,
       );
-      client.setQueryData<ChurchService[]>(
-        attendanceKeys.services(repository),
-        (current) =>
-          current
-            ? [...current.filter((s) => s.id !== service.id), service]
-            : undefined,
-      );
       void client.invalidateQueries({
         queryKey: attendanceKeys.services(repository),
       });
+      void client.invalidateQueries({ queryKey: ["church-analytics"] });
       toast.success("Service created.");
     },
   });

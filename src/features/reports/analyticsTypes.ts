@@ -35,6 +35,8 @@ export interface ChurchReport {
   byMethod: SeriesValue[];
   services: ServiceCount[];
   topAttendees: RankedMember[];
+  attendeeTotal: number;
+  attendeePage: number;
 }
 export interface ChurchDashboard {
   date: string;
@@ -53,5 +55,5 @@ export interface ChurchDashboard {
 }
 export interface AnalyticsRepository {
   dashboard(): Promise<ChurchDashboard>;
-  report(month: string): Promise<ChurchReport>;
+  report(month: string, page?: number): Promise<ChurchReport>;
 }

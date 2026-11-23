@@ -13,7 +13,7 @@ import { Panel } from "../../ui/Panel";
 import { Button } from "../../ui/Button";
 import { BarChart, LineChart } from "../../ui/Charts";
 import { formatMoney, formatCompactMoney, formatDemoDate } from "../../utils/formatters";
-import { loaderKey } from "../../hooks/useDemoQuery";
+import { loaderKey } from "../../utils/loaderKey";
 import type { AnalyticsRepository } from "../reports/analyticsTypes";
 import type { MemberRepository } from "../members/data/repository.types";
 
@@ -151,8 +151,6 @@ export function ChurchDashboard({
                       id: m.id,
                       name: m.name,
                       category: m.group,
-                      status: m.status,
-                      addedOn: m.date,
                     }}
                   />
                   <div>

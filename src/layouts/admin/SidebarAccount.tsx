@@ -4,7 +4,6 @@ import { useNavigate } from "react-router-dom";
 import { LogOut } from "lucide-react";
 import { getSupabase } from "../../services/supabase";
 import { clearPrivateCache } from "../../services/queryClient";
-import { resetDemoMembers } from "../../features/members/data/members.store";
 import { setLogoutStatus } from "../../services/localLogout";
 export function SidebarAccount({ collapsed }: { collapsed: boolean }) {
   const client = useQueryClient(),
@@ -30,7 +29,6 @@ export function SidebarAccount({ collapsed }: { collapsed: boolean }) {
           if (busy) return;
           setBusy(true);
           setLogoutStatus('pending');
-          resetDemoMembers();
           clearPrivateCache(client);
           navigate('/admin/login', { replace: true });
           try {
