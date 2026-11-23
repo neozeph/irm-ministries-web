@@ -3,18 +3,21 @@ import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
 import toast from "react-hot-toast";
 import { privateCacheEpoch } from "../../services/queryClient";
 import { attendanceKeys } from "./useServices";
-import type { AttendanceRepository, ServiceAttendance } from "./serviceTypes";
+import type { AttendanceRepository, RosterFilters } from "./serviceTypes";
 export function useServiceAttendance(
   repository: AttendanceRepository,
   serviceId: string,
+  filters: RosterFilters,
 ) {
   const service = useQuery({
     queryKey: attendanceKeys.service(repository, serviceId),
     queryFn: () => repository.getService(serviceId),
   });
   const records = useQuery({
-    queryKey: attendanceKeys.records(repository, serviceId),
-    queryFn: () => repository.listAttendance(serviceId),
+    queryKey: [...attendanceKeys.records(repository, serviceId), "page", filters.search, filters.group, filters.page, filters.size],
+    queryFn: () => repository.rosterPage(serviceId, filters),
+    placeholderData: (previous, previousQuery) =>
+      previousQuery?.queryKey[5] === filters.search && previousQuery.queryKey[6] === filters.group ? previous : undefined,
     enabled: !!service.data,
   });
   return {
@@ -51,15 +54,9 @@ export function useAttendanceUpdates(
       });
       return { epoch };
     },
-    onSuccess: (record, _variables, context) => {
+    onSuccess: (_record, _variables, context) => {
       if (context.epoch !== privateCacheEpoch(client)) return;
-      client.setQueryData<ServiceAttendance[]>(
-        attendanceKeys.records(repository, serviceId),
-        (current) =>
-          current
-            ? [...current.filter((r) => r.memberId !== record.memberId), record]
-            : undefined,
-      );
+      void client.invalidateQueries({ queryKey: attendanceKeys.records(repository, serviceId) });
       void client.invalidateQueries({
         queryKey: attendanceKeys.services(repository),
       });

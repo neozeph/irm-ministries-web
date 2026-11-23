@@ -2,9 +2,10 @@ import { expect, it } from "vitest";
 import { render, screen, within } from "../../test/render";
 import userEvent from "@testing-library/user-event";
 import { MembersPage } from "./MembersPage";
+import { demoMembersRepository } from "../../test/fixtures/membersRepository";
 it("searches, combines category/status filters, resets no-results and opens details", async () => {
   const user = userEvent.setup();
-  render(<MembersPage />);
+  render(<MembersPage source="demo" repository={demoMembersRepository} />);
   expect(
     await screen.findByRole("button", { name: "View Demo Ana Santos" }),
   ).toBeInTheDocument();

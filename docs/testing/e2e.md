@@ -1,5 +1,7 @@
 # Reproducible local browser tests
 
+This is the authoritative E2E guide for the church management system. Follow `../AGENTS.md` and [the feature workflow](../feature-workflow.md) for delivery. The former Clio/Convex guide at `../e2e-testing.md` now points here.
+
 For the separate, real staging environment, use [P3-05 staging setup](../reports/P3_05_STAGING_SETUP.md). Its launcher is `npm run dev:staging`; the mocked E2E suite below continues to override Supabase and must not be repurposed as hosted acceptance.
 
 [P3-06](../reports/P3_06_STAGING_ACCEPTANCE.md) records real staging evidence. `npm run test:staging:browser` uses `playwright.staging.config.ts` for anonymous/read-only checks and requires the ignored staging env file plus a free port 5173. Stop your own `dev:staging` process first; the runner deliberately refuses server reuse. It enters no passwords and is separate from the mocked suite and CI. Hosted write-drill scripts under `scripts/verify-staging-*.mjs` require explicit flags and fixture-state review; do not run them as ordinary regression tests or blindly retry them.
@@ -42,9 +44,29 @@ Failures retain screenshots, traces and error context in ignored `test-results/`
 
 ## Coverage and boundaries
 
+`e2e/service-cache.spec.ts` primes empty dashboard/report caches, creates a real local SQL completed-Sunday service, and verifies Services Held plus the Sunday attendance state refresh without reload at phone/desktop sizes. Failure and late-session cache behavior are checked by the creation-hook component tests.
+
+`e2e/member-cache.spec.ts` verifies real local SQL archive/restore and deletion results across cached dashboard, report and Giving selector views at phone/desktop sizes. The deletion fixture is an unlinked member; existing receipt/attendance foreign-key restrictions remain intact.
+
+Spec 011 retires the attendance whole-list adapter/UI fallback. Attendance component fixtures now implement the same required page contract as the connected app. Existing service-period, roster-performance and core-workflow browser scenarios protect dates, counts, saves and full exports; no alternative unpaged path is used.
+
+`e2e/account-search.spec.ts` checks a single committed request during rapid typing at phone/desktop sizes, page reset without an intermediate old-term request, focus, immediate status filters, clearing, delayed previous responses and logout before the pending debounce. Account search uses the existing fictional account HTTP fixture; authorization remains covered separately.
+
+`e2e/export-cancellation.spec.ts` verifies full 1,204-row member CSV downloads at phone/desktop sizes, cancellation between export pages after sign-out for CSV/PDF, no later requests or downloads, and no partial CSV on later-page denial. An already-issued request may finish. These checks do not forcibly interrupt a PDF already being generated.
+
+`e2e/group-summary.spec.ts` verifies five group summaries against temporary real SQL, including 1,204 members, exact active counts, bounded mobile/desktop avatars, a response below 2,000 bytes, one summary request, group links, empty/error/retry states, confirmed member-change invalidation, and a late response after logout. No member contact/address fields are returned by the summary.
+
+`e2e/dashboard-summary.spec.ts` verifies an empty dashboard, 1,201 real SQL visitors beyond the usual row cap, mobile/desktop totals, one dashboard business-data request with no direct member count request, and failed-summary retry. Fictional Auth and embedded SQL do not certify hosted gateway integration.
+
+`e2e/service-period.spec.ts` seeds 1,200 fictional members, 14 services and 14,000 attendance records into real temporary SQL. Phone/desktop checks cover month/year filters, pagination/reset, empty periods and retry. Filtered pages require one period RPC, no direct member/service/attendance downloads, and response bodies below 4,000 bytes. These are payload bounds, not hosted timing benchmarks.
+
+`e2e/core-workflows.spec.ts` uses `business-fixture.ts` to execute real migrations and SQL in a fresh embedded PGlite database behind the fictional HTTP boundary. Nine scenarios cover mobile/desktop member changes, service creation and attendance, Giving/Reports reconciliation, exact CSV contents, PDF download format/name, stale revisions, and revoked approval. Table projections and mutation preferences are checked. This adapter does not certify hosted PostgREST or Auth. PDF contents/layout are not certified by these download checks.
+
+Numbered improvements are tracked in [the spec index](../specifications/improvements/README.md). Attendance performance scenarios cover bounded roster reads with 5,000 fictional members, mobile/desktop search and page resets, confirmed saves, whole-service totals, full CSV and filtered PDF exports, retry, and a held response after logout. Report scenarios cover server ranking pages, period resets, keyboard focus and failed-read retry. The admin read benchmark enforces one report request with a response body below 8,000 bytes. These are simulated HTTP workloads; real SQL calculations and access checks are separately tested with embedded PostgreSQL.
+
 `e2e/users.spec.ts` covers anonymous/inactive/unapproved access denial, ordinary administrator read access and disabled management controls, operator invitation validation, pending invitation display, resend/cancel confirmation and revision payloads, accepted-account activation, reason-required deactivation, provider failure/reconciliation/stale denial feedback, last-active-admin denial feedback, sidebar logout, identity switching, and delayed operation/list responses across sessions.
 
-The HTTP fixtures use valid fictional UUIDs, validate outgoing commands with the real server parser, reject stale revisions, advance revisions after writes and model list filters/pages. Initial Auth storage is seeded once per tab. Logout tests check storage removal or a failed-logout access lock across reload; only explicit successful login removes that lock. Delayed response checks await the response body and browser render frames before checking the interface. The server/SQL remain mocked in browser tests; none of this proves actual database authorization.
+The HTTP fixtures use valid fictional UUIDs, validate outgoing commands with the real server parser, reject stale revisions, advance revisions after writes and model list filters/pages. Initial Auth storage is seeded once per tab. Logout tests check storage removal or a failed-logout access lock across reload; only explicit successful login removes that lock. Delayed response checks await the response body and browser render frames before checking the interface. In these account-management browser scenarios, server/SQL responses remain mocked and do not prove actual database authorization. Core workflow scenarios execute real local SQL.
 
 `src/test/database/userManagement.test.ts` exercises local SQL, including acceptance during all three resend outcomes. `src/test/server/userManagementRuntime.test.ts` loads the real Deno entry with mocked fetch/configuration to verify transport wiring. `npm run typecheck:runtime` and CI check trusted runtime types. Provider delivery, full Auth acceptance, real SQL concurrency and gateway integration require separately approved disposable staging and remain pending.
 

@@ -3,7 +3,7 @@ import { useState } from "react";
 import { useQuery, useQueryClient } from "@tanstack/react-query";
 import { WorkspacePage } from "../../components/workspace/WorkspacePage";
 import { analyticsRepository } from "../../services/apiAnalytics";
-import { loaderKey } from "../../hooks/useDemoQuery";
+import { loaderKey } from "../../utils/loaderKey";
 import { SelectField } from "../../ui/SelectField";
 import { TableToolbar } from "../../ui/TableToolbar";
 import { Panel } from "../../ui/Panel";
@@ -62,22 +62,23 @@ export function ChurchReportsPage({
   const date = `${year}-${month}-01`,
     end = new Date(Number(year), Number(month), 0).getDate(),
     to = `${year}-${month}-${end}`;
+  const [attendeePosition, setAttendeePosition] = useState({ period: "", page: 1 });
+  const requestedPage = attendeePosition.period === date ? attendeePosition.page : 1;
   const query = useQuery({
-    queryKey: ["church-analytics", "report", loaderKey(repository), date],
-    queryFn: () => repository.report(date),
+    queryKey: ["church-analytics", "report", loaderKey(repository), date, requestedPage],
+    queryFn: () => repository.report(date, requestedPage),
+    placeholderData: previous => previous?.month === date ? previous : undefined,
   });
   const r = query.data;
-  const [attendeePosition, setAttendeePosition] = useState({ period: "", page: 1 });
-  const attendeePage = attendeePosition.period === date
-    ? Math.min(attendeePosition.page, Math.max(1, Math.ceil((r?.topAttendees.length ?? 0) / 10))) : 1;
-  const attendeeRows = r?.topAttendees.slice((attendeePage - 1) * 10, attendeePage * 10) ?? [];
+  const attendeePage = r?.attendeePage ?? requestedPage;
+  const attendeeRows = r?.topAttendees ?? [];
   return (
     <WorkspacePage connected title="Reports" description="">
       <TableToolbar label="Reporting period">
         <SelectField
           label="Month"
           value={month}
-          onChange={(e) => setMonth(e.target.value)}
+          onChange={(e) => { setMonth(e.target.value); setAttendeePosition({ period: "", page: 1 }); }}
         >
           {Array.from({ length: 12 }, (_, i) => (
             <option key={i} value={String(i + 1).padStart(2, "0")}>
@@ -90,7 +91,7 @@ export function ChurchReportsPage({
         <SelectField
           label="Year"
           value={year}
-          onChange={(e) => setYear(e.target.value)}
+          onChange={(e) => { setYear(e.target.value); setAttendeePosition({ period: "", page: 1 }); }}
         >
           {Array.from(
             { length: Math.max(11, Number(today.slice(0, 4)) - 2000 + 1) },
@@ -150,15 +151,15 @@ export function ChurchReportsPage({
             <Panel title="Attendance per Service"><BarChart label="Attendance per Service" data={r.services.map(service=>({label:formatDemoDate(service.date),value:service.count}))}/></Panel>
           </div>
           <Panel title="Faithful Attendees" className="mt-6">
-            {r.topAttendees.length?<><div className="faithful-table-scroll" role="region" aria-label="Faithful attendees table" tabIndex={0}>
+            {r.topAttendees.length?<><div className="faithful-table-scroll" role="region" aria-label="Faithful attendees table" aria-busy={query.isFetching} tabIndex={0}>
               <table className="demo-table faithful-table"><thead><tr><th>Member</th><th>Group</th><th>Services attended</th></tr></thead>
               <tbody>{attendeeRows.map(member=><tr key={member.id}>
                 <th scope="row"><span className="member-identity"><span className={`member-avatar ${groupClasses[member.group]}`} aria-hidden="true">{memberInitials(member.name)}</span>{member.name}</span></th>
                 <td><GroupTag group={member.group}/></td><td>{member.count} / {r.servicesHeld}</td>
               </tr>)}</tbody></table>
             </div>
-            <Pagination page={attendeePage} total={r.topAttendees.length} pageSize={10}
-              onPage={page=>setAttendeePosition({period:date,page})} label="Faithful attendees"/>
+            <Pagination page={attendeePage} total={r.attendeeTotal} pageSize={10}
+              busy={query.isFetching} onPage={page=>setAttendeePosition({period:date,page})} label="Faithful attendees"/>
             </>:<p>No attendance in this period.</p>}
           </Panel>
           <Panel title="Export Data" className="mt-6 report-export-panel">

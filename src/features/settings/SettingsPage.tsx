@@ -15,7 +15,7 @@ import {
 } from "../../services/apiSettings";
 import { downloadBlob } from "../../utils/exports";
 import { privateCacheEpoch } from "../../services/queryClient";
-import { loaderKey } from "../../hooks/useDemoQuery";
+import { loaderKey } from "../../utils/loaderKey";
 import { parseBackup, type ChurchBackup, type RestorePreview } from "./backup";
 import type { ChurchProfile } from "../reports/analyticsTypes";
 import { BackupValidationError, BACKUP_MAX_BYTES } from "./backupValidation";

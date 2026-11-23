@@ -2,22 +2,22 @@ import { expect, it, vi } from "vitest";
 import { render, screen } from "../../test/render";
 import userEvent from "@testing-library/user-event";
 import { MembersPage } from "./MembersPage";
-import { loadMembers } from "./data/members.repository";
-vi.mock("./data/members.repository", () => ({ loadMembers: vi.fn() }));
+import { demoMembersRepository } from "../../test/fixtures/membersRepository";
 it("shows a loading state while data is pending", () => {
-  vi.mocked(loadMembers).mockImplementation(() => new Promise(() => {}));
-  render(<MembersPage />);
+  const repository = { ...demoMembersRepository, list: () => new Promise<never>(() => {}) };
+  render(<MembersPage repository={repository} />);
   expect(screen.getByRole("status")).toHaveTextContent(
-    "Loading demonstration records",
+    "Loading members",
   );
 });
 it("recovers from a repository error without exposing implementation details", async () => {
-  vi.mocked(loadMembers)
-    .mockRejectedValueOnce(new Error("sensitive diagnostic"))
-    .mockResolvedValueOnce([]);
-  render(<MembersPage />);
+  const repository = {
+    ...demoMembersRepository,
+    list: vi.fn().mockRejectedValueOnce(new Error("sensitive diagnostic")).mockResolvedValueOnce([]),
+  };
+  render(<MembersPage repository={repository} />);
   expect(
-    await screen.findByText("Demonstration records could not be loaded."),
+    await screen.findByText("Members could not be loaded. Your access or connection may have changed."),
   ).toBeInTheDocument();
   expect(screen.queryByText("sensitive diagnostic")).not.toBeInTheDocument();
   await userEvent.click(screen.getByRole("button", { name: "Retry" }));

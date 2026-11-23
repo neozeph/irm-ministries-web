@@ -7,7 +7,6 @@ import { Navigate, Outlet } from "react-router-dom";
 import { getSupabase } from "../../services/supabase";
 import { Button } from "../../ui/Button";
 import { Notice } from "../../ui/Notice";
-import { resetDemoMembers } from "../members/data/members.store";
 import { logoutStatus, setLogoutStatus } from "../../services/localLogout";
 
 type Access = "checking" | "anonymous" | "allowed" | "denied" | "error";
@@ -26,7 +25,6 @@ export function AdminGuard() {
           const id = session?.user.id ?? null;
           if (id !== previousUser.current) {
             resolvedUser.current = null;
-            resetDemoMembers();
             clearPrivateCache(queryClient);
             previousUser.current = id;
           }
@@ -169,7 +167,6 @@ export function AdminGuard() {
             variant="quiet"
             onClick={async () => {
               setLogoutStatus('pending');
-              resetDemoMembers();
               clearPrivateCache(queryClient);
               try {
                 const result = await getSupabase().auth.signOut({ scope: "local" });

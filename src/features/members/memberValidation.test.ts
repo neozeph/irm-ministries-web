@@ -4,7 +4,7 @@ import {
   saveDemoMember,
   readDemoMembers,
   resetDemoMembers,
-} from "./data/members.store";
+} from "../../test/fixtures/members.store";
 afterEach(() => {
   vi.useRealTimers();
   resetDemoMembers();

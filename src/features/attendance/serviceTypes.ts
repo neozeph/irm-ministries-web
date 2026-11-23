@@ -1,3 +1,5 @@
+import type { Member } from "../members/types";
+
 export interface ServiceDraft {
   date: string;
   time: string;
@@ -16,7 +18,8 @@ export interface ServiceAttendance {
   updatedAt: string;
 }
 export interface AttendanceRepository {
-  page?(
+  rosterPage(serviceId: string, filters: RosterFilters): Promise<ServiceRosterPage>;
+  page(
     page: number,
     size: number,
     range?: { from: string; to: string },
@@ -26,10 +29,8 @@ export interface AttendanceRepository {
     page: number;
     memberTotal: number;
   }>;
-  listServices(): Promise<ChurchService[]>;
   getService(id: string): Promise<ChurchService | null>;
   createService(draft: ServiceDraft): Promise<ChurchService>;
-  listAttendance(serviceId: string): Promise<ServiceAttendance[]>;
   setPresent(
     serviceId: string,
     memberId: string,
@@ -48,4 +49,18 @@ export function validateService(draft: ServiceDraft) {
       ? { time: "Choose a valid service time." }
       : {}),
   };
+}
+export interface RosterFilters {
+  search: string;
+  group: string;
+  page: number;
+  size: number;
+}
+export interface ServiceRosterPage {
+  members: Member[];
+  records: ServiceAttendance[];
+  total: number;
+  page: number;
+  memberTotal: number;
+  presentTotal: number;
 }

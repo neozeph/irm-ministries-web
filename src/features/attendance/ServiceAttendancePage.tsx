@@ -1,114 +1,68 @@
-import { useState } from "react";
+import { useEffect, useState } from "react";
 import { ArrowLeft } from "lucide-react";
+import { Link, useParams } from "react-router-dom";
 import { formatDemoDate } from "../../utils/formatters";
 import { formatServiceTime } from "./servicePresentation";
-import { Link, useParams } from "react-router-dom";
 import { WorkspacePage } from "../../components/workspace/WorkspacePage";
 import { Panel } from "../../ui/Panel";
 import { QueryState } from "../../ui/QueryState";
 import { supabaseAttendanceRepository } from "../../services/apiAttendance";
-import { supabaseMembersRepository } from "../../services/apiMembers";
-import { useMembers } from "../members/useMembers";
-import type { MemberRepository } from "../members/data/repository.types";
+import { exportRecords } from "../../services/apiExports";
 import type { AttendanceRepository } from "./serviceTypes";
-import {
-  useAttendanceUpdates,
-  useServiceAttendance,
-} from "./useServiceAttendance";
+import { useAttendanceUpdates, useServiceAttendance } from "./useServiceAttendance";
 import { ServiceAttendanceTable } from "./components/ServiceAttendanceTable";
 
-export function ServiceAttendancePage({
-  repository = supabaseAttendanceRepository,
-  memberRepository = supabaseMembersRepository,
-}: {
-  repository?: AttendanceRepository;
-  memberRepository?: MemberRepository;
-}) {
+export function ServiceAttendancePage({ repository = supabaseAttendanceRepository }: { repository?: AttendanceRepository }) {
   const { serviceId = "" } = useParams();
-  return (
-    <ServiceDetails
-      key={serviceId}
-      serviceId={serviceId}
-      repository={repository}
-      memberRepository={memberRepository}
-    />
-  );
+  return <ServiceDetails key={serviceId} serviceId={serviceId} repository={repository} />;
 }
-function ServiceDetails({
-  serviceId,
-  repository,
-  memberRepository,
-}: {
-  serviceId: string;
-  repository: AttendanceRepository;
-  memberRepository: MemberRepository;
-}) {
-  const [exportContainer,setExportContainer] = useState<HTMLDivElement | null>(null);
-  const { service, records, retry } = useServiceAttendance(
-      repository,
-      serviceId,
-    ),
-    members = useMembers(memberRepository, true),
-    updates = useAttendanceUpdates(repository, serviceId);
-  const loading =
-    service.isPending ||
-    members.loading ||
-    (!!service.data && records.isPending);
-  const error = service.isError
-    ? "Service could not be loaded. Check your connection and administrator access."
-    : records.isError
-      ? "Attendance could not be loaded. Refresh before marking members."
-      : members.error;
+
+function ServiceDetails({ serviceId, repository }: { serviceId: string; repository: AttendanceRepository }) {
+  const [exportContainer, setExportContainer] = useState<HTMLDivElement | null>(null);
+  const [search, setSearch] = useState(""), [term, setTerm] = useState(""), [group, setGroup] = useState("");
+  useEffect(() => {
+    const timer = setTimeout(() => setTerm(search), 250);
+    return () => clearTimeout(timer);
+  }, [search]);
+  const key = JSON.stringify([term, group]);
+  const [position, setPosition] = useState({ key, page: 1 });
+  const page = position.key === key ? position.page : 1;
+  const { service, records: roster, retry } = useServiceAttendance(repository, serviceId, { search: term, group, page, size: 20 });
+  const updates = useAttendanceUpdates(repository, serviceId);
+  const data = roster.data;
   return (
-    <WorkspacePage
-      title="Sunday Service"
-      description=""
-      connected
-    >
+    <WorkspacePage title="Sunday Service" description="" connected>
       {service.data && <p className="service-datetime">{formatDemoDate(service.data.date)} <span aria-hidden="true">&middot;</span> {formatServiceTime(service.data.time)}</p>}
       <nav className="service-navigation" aria-label="Service navigation">
-        <Link to="/admin/attendance" className="text-link service-back-link"><ArrowLeft size={18} aria-hidden="true"/>Back to Services</Link>
-        <div ref={setExportContainer}/>
+        <Link to="/admin/attendance" className="text-link service-back-link"><ArrowLeft size={18} aria-hidden="true" />Back to Services</Link>
+        <div ref={setExportContainer} />
       </nav>
-      <QueryState
-        loading={loading}
-        error={error}
-        retry={() => {
-          retry();
-          members.retry();
-        }}
-        label="service attendance"
-      >
+      <QueryState loading={service.isPending} error={service.isError ? "Service could not be loaded. Check your access and try again." : undefined} retry={retry} label="service attendance">
         {service.data ? (
           <section className="panel" aria-label="Member attendance">
             <div className="attendance-heading">
               <h2>Attendance</h2>
-              <p role="status" className="attendance-total">
-                {
-                  (members.data ?? []).filter((m) =>
-                    records.data?.some(
-                      (r) => r.memberId === m.id && r.isPresent,
-                    ),
-                  ).length
-                }{" "}
-                present / {members.data?.length ?? 0} members
-              </p>
+              {data && <p role="status" className="attendance-total">{data.presentTotal} present / {data.memberTotal} members</p>}
             </div>
             <ServiceAttendanceTable
-              exportContainer={exportContainer}
-              service={service.data}
-              members={members.data ?? []}
-              records={records.data ?? []}
-              saving={updates.saving}
-              errors={updates.errors}
-              onChange={updates.save}
+              members={data?.members ?? []} records={data?.records ?? []}
+              memberTotal={data?.memberTotal ?? 0} total={data?.total ?? 0} page={data?.page ?? page}
+              search={search} group={group}
+              onSearch={value => { setSearch(value); setPosition({ key, page: 1 }); }}
+              onGroup={value => { setGroup(value); setPosition({ key, page: 1 }); }}
+              onReset={() => { setSearch(""); setTerm(""); setGroup(""); setPosition({ key, page: 1 }); }}
+              onPage={next => setPosition({ key, page: next })}
+              loading={roster.isPending} refreshing={roster.isFetching}
+              error={roster.isError ? "Attendance could not be loaded. Refresh before marking members." : undefined} retry={retry}
+              exportContainer={exportContainer} saving={updates.saving} errors={updates.errors} onChange={updates.save}
+              onExport={(format, allowed) => exportRecords("attendance", { serviceId, search, group }, format, allowed, {
+                title: "IRM Ministries - Cupang", subtitle: service.data!.date + " · " + service.data!.time,
+                filename: "irm-attendance-" + service.data!.date + "-" + service.data!.time.replace(":", ""),
+                summary: [String(data?.presentTotal ?? 0) + " Present / " + (data?.memberTotal ?? 0) + " Members"],
+              })}
             />
           </section>
-        ) : (
-          <Panel title="Service not found">
-            <p>This service does not exist or is no longer available.</p>
-          </Panel>
-        )}
+        ) : <Panel title="Service not found"><p>This service does not exist or is no longer available.</p></Panel>}
       </QueryState>
     </WorkspacePage>
   );

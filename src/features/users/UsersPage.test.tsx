@@ -1,6 +1,6 @@
 import { expect, it, vi } from "vitest";
 import { MemoryRouter } from "react-router-dom";
-import { act, render, screen, waitFor, within } from "../../test/render";
+import { act, fireEvent, render, screen, waitFor, within } from "../../test/render";
 import { useQueryClient } from "@tanstack/react-query";
 import { clearPrivateCache } from "../../services/queryClient";
 import userEvent from "@testing-library/user-event";
@@ -98,4 +98,28 @@ it('requires a reason and invitation revision for explicit failed-invitation rei
 it('keeps failed-invitation reissue disabled for ordinary administrators',async()=>{
  const repo=repository(false);vi.mocked(repo.list).mockResolvedValue({rows:[{...account,is_active:false,state:'failed',invitation_id:account.id,invitation_revision:account.updated_at,last_operation:'failed'}],total:1,page:1,operator:false});
  mount(repo);await screen.findByText('Test Admin');expect(screen.getByRole('button',{name:'Reissue invitation'})).toBeDisabled();expect(repo.command).not.toHaveBeenCalled();
+});
+
+it('010 batches fast account typing and resets page only with the committed query',async()=>{
+ const repo=repository(false);vi.mocked(repo.list).mockImplementation(async filters=>({rows:[account],total:24,page:filters.page,operator:false}));
+ mount(repo);await screen.findByText('Test Admin');
+ await userEvent.click(screen.getByRole('button',{name:'Next page'}));
+ await waitFor(()=>expect(repo.list).toHaveBeenLastCalledWith({search:'',status:'',page:2}));
+ const input=screen.getByLabelText('Search display name');await userEvent.type(input,'Alex');
+ expect(input).toHaveValue('Alex');expect(input).toHaveFocus();
+ await waitFor(()=>expect(repo.list).toHaveBeenLastCalledWith({search:'Alex',status:'',page:1}));
+ expect(vi.mocked(repo.list).mock.calls.map(call=>call[0])).toEqual([
+  {search:'',status:'',page:1},{search:'',status:'',page:2},{search:'Alex',status:'',page:1}
+ ]);
+ expect(screen.getByRole('button',{name:'Invite administrator'})).toBeDisabled();expect(repo.command).not.toHaveBeenCalled();
+});
+
+it('010 cancels a pending search timer when the account page unmounts',async()=>{
+ const repo=repository();const view=mount(repo);await screen.findByText('Test Admin');
+ vi.useFakeTimers();
+ try{
+  fireEvent.change(screen.getByLabelText('Search display name'),{target:{value:'Alex'}});
+  view.unmount();await act(async()=>{await vi.advanceTimersByTimeAsync(300);});
+  expect(repo.list).toHaveBeenCalledTimes(1);expect(repo.command).not.toHaveBeenCalled();
+ }finally{vi.useRealTimers();}
 });

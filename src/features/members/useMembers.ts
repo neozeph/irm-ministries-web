@@ -1,5 +1,5 @@
 import { useQuery } from "@tanstack/react-query";
-import { loaderKey } from "../../hooks/useDemoQuery";
+import { loaderKey } from "../../utils/loaderKey";
 import type { MemberRepository } from "./data/repository.types";
 export const memberKeys = {
   all: (repository: MemberRepository) =>

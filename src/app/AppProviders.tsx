@@ -18,6 +18,8 @@ export function AppProviders({
         toastOptions={{
           duration: 4000,
           className: "app-toast",
+          // Notifications contain no actions. Let clicks reach controls beneath them.
+          style: { pointerEvents: "none" },
           success: {
             iconTheme: { primary: "var(--green)", secondary: "var(--surface)" },
           },

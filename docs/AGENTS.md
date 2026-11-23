@@ -13,6 +13,8 @@ Replicate the #### Positive Patterns as behavioral references. Avoid the #### Ne
 - If you can communicate the idea in 1 paragraph instead of 2 without losing valuable information, do so. Same idea for 1 sentence vs 2 sentences.
 - Don't use overloaded terms that could mean more than one thing. Use the simplest word(s) that satisfies the idea you're trying to communicate.
 - Be concise with how you present anything to ME. Sacrifice Grammar for the sake of Concision.
+- Track improvement work as numbered specs in `docs/specifications/improvements/`, continuing the existing sequence. Update their checklists with verified results and distinguish local verification from hosted deployment.
+- Explain each meaningful change briefly for a programming beginner: what the concept means, why this project needs it, and how the result is checked. Define technical terms when first used.
 
 #### Negative Patterns
 

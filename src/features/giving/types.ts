@@ -4,20 +4,6 @@ export const givingTypes = [
   "Love Gift",
   "Pledge",
 ] as const;
-// Historical fictional adapter contracts; not used by the connected route.
-export interface GivingFund {
-  id: string;
-  name: string;
-}
-export interface GivingTransaction {
-  id: string;
-  date: string;
-  fundId: string;
-  memberId: string | null;
-  amountMinor: number;
-  currency: "PHP";
-  status: "posted" | "draft";
-}
 export type GivingType = (typeof givingTypes)[number];
 const saveMessages = {
   conflict: "This receipt changed or is no longer available. Your draft is retained. Copy any changes you need before closing this draft and refreshing records.",

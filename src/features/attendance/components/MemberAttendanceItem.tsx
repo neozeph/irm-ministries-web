@@ -5,12 +5,14 @@ export function MemberAttendanceItem({
   member,
   present,
   saving,
+  disabled = false,
   error,
   onChange,
 }: {
   member: Member;
   present: boolean;
   saving: boolean;
+  disabled?: boolean;
   error?: string;
   onChange: (present: boolean) => void;
 }) {
@@ -34,7 +36,7 @@ export function MemberAttendanceItem({
         label={`Present: ${member.name}`}
         hideLabel
         checked={present}
-        disabled={saving}
+        disabled={saving || disabled}
         aria-busy={saving || undefined}
         aria-describedby={error ? `attendance-error-${member.id}` : undefined}
         onChange={(e) => onChange(e.currentTarget.checked)}

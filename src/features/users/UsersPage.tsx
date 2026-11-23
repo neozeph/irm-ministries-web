@@ -1,4 +1,4 @@
-import { useState } from "react";
+import { useEffect, useState } from "react";
 import { useForm } from "react-hook-form";
 import { Link } from "react-router-dom";
 import { WorkspacePage } from "../../components/workspace/WorkspacePage";
@@ -28,7 +28,16 @@ function InviteForm({ busy, onSubmit }: { busy: boolean; onSubmit: (name: string
 const label = (s: string) => s.replace(/_/g, " ");
 export function UsersPage({ repository = usersRepository }: { repository?: UsersRepository }) {
   const [search, setSearch] = useState(""), [status, setStatus] = useState(""), [page, setPage] = useState(1);
-  const { query, command, busy } = useUsers(repository, { search, status, page });
+  const [querySearch, setQuerySearch] = useState("");
+  useEffect(() => {
+    if (search === querySearch) return;
+    const timer = setTimeout(() => {
+      setQuerySearch(search);
+      setPage(1);
+    }, 250);
+    return () => clearTimeout(timer);
+  }, [search, querySearch]);
+  const { query, command, busy } = useUsers(repository, { search: querySearch, status, page });
   const [invite, setInvite] = useState(false), [selected, setSelected] = useState<{ account: AdminAccount; action: AccountCommand["command"] }>();
   const [reason, setReason] = useState(""), [error, setError] = useState(""), [message, setMessage] = useState("");
   const operator = query.data?.operator === true;
@@ -49,7 +58,7 @@ export function UsersPage({ repository = usersRepository }: { repository?: Users
     {error && !invite && !selected && <p role="alert">{error}</p>}
     <Panel title="Administrator accounts">
       <TableToolbar label="Account filters">
-        <TextField label="Search display name" maxLength={100} value={search} onChange={e => { setSearch(e.target.value); setPage(1); }}/>
+        <TextField label="Search display name" maxLength={100} value={search} onChange={e => setSearch(e.target.value)}/>
         <SelectField label="Account status" value={status} onChange={e => { setStatus(e.target.value); setPage(1); }}>
           <option value="">All statuses</option>{accountStates.map(s => <option key={s} value={s}>{label(s)}</option>)}
         </SelectField>

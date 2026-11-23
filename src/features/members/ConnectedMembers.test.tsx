@@ -5,6 +5,25 @@ import userEvent from "@testing-library/user-event";
 import { MembersPage } from "./MembersPage";
 import type { Member } from "./types";
 import type { MemberRepository } from "./data/repository.types";
+it("defaults an injected repository to the connected member workspace", async () => {
+  const member: Member = {
+    id: "11111111-1111-4111-8111-111111111111",
+    name: "Test Connected Member",
+    category: "YWAP",
+    status: "active",
+    addedOn: "2026-01-01",
+  };
+  const repository: MemberRepository = {
+    list: async () => [member],
+    save: async () => member,
+    setStatus: async () => member,
+  };
+  render(<MemoryRouter><MembersPage repository={repository} /></MemoryRouter>);
+  expect(await screen.findByRole("table", { name: "Members" })).toHaveTextContent(member.name);
+  expect(screen.getByRole("button", { name: "Actions for Test Connected Member" })).toBeInTheDocument();
+  expect(screen.queryByText(/Changes stay in memory/)).not.toBeInTheDocument();
+});
+
 it("waits for acknowledgement and preserves the draft after a failed save", async () => {
   let fail: (error: Error) => void = () => {};
   const repository: MemberRepository = {

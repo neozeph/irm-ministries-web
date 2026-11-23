@@ -28,6 +28,8 @@ const report: ChurchReport = {
   byMethod: [{ label: "GCash", value: 123.45 }],
   services: [{ id: "s", date: "2026-11-01", time: "08:00", count: 2 }],
   topAttendees: [{ id: "m", name: "Ana Santos", group: "YWAP", count: 2 }],
+  attendeeTotal: 1,
+  attendeePage: 1,
 };
 const data: DashboardData = {
   date: "2026-11-11",
@@ -48,16 +50,16 @@ const data: DashboardData = {
 };
 it("paginates large attendee rankings without dropping later members and resets on month change", async () => {
   const attendees = Array.from({length:21},(_,i)=>({id:`fictional-${i}`,name:`Fictional Rank ${i+1}`,group:"YWAP" as const,count:1}));
-  const repo: AnalyticsRepository = { dashboard:vi.fn(),report:vi.fn(async()=>({...report,topAttendees:attendees})) };
+  const repo: AnalyticsRepository = { dashboard:vi.fn(),report:vi.fn(async(month,page=1)=>({...report,month,topAttendees:attendees.slice((page-1)*10,page*10),attendeeTotal:21,attendeePage:page})) };
   render(<ChurchReportsPage repository={repo}/>);
   const region=await screen.findByRole("region",{name:"Faithful attendees table"});
   expect(within(region).getAllByRole("row")).toHaveLength(11);
   const pagination=screen.getByRole("navigation",{name:"Faithful attendees pagination"});
   await userEvent.click(within(pagination).getByRole("button",{name:"Next page"}));
-  expect(within(region).getByText("Fictional Rank 11")).toBeInTheDocument();
-  await userEvent.click(within(pagination).getByRole("button",{name:"Next page"}));
-  expect(within(region).getAllByRole("row")).toHaveLength(2);
-  expect(within(region).getByText("Fictional Rank 21")).toBeInTheDocument();
+  expect(await screen.findByText("Fictional Rank 11")).toBeInTheDocument();
+  await userEvent.click(within(screen.getByRole("navigation",{name:"Faithful attendees pagination"})).getByRole("button",{name:"Next page"}));
+  expect(await screen.findByText("Fictional Rank 21")).toBeInTheDocument();
+  expect(within(screen.getByRole("region",{name:"Faithful attendees table"})).getAllByRole("row")).toHaveLength(2);
   fireEvent.change(screen.getByLabelText("Month"),{target:{value:"01"}});
   expect(await screen.findByText("Fictional Rank 1")).toBeInTheDocument();
 });
@@ -103,7 +105,7 @@ it("changes report period, displays fourth metric and builds data-based PDF sect
   expect(screen.getByText("2 / 2")).toBeInTheDocument();
   fireEvent.change(screen.getByLabelText("Month"), { target: { value: "01" } });
   await waitFor(() =>
-    expect(repo.report).toHaveBeenLastCalledWith("2026-01-01"),
+    expect(repo.report).toHaveBeenLastCalledWith("2026-01-01", 1),
   );
   const pdf = reportSheet(report);
   expect(pdf.summary).toContain("Services Held: 2");

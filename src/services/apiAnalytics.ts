@@ -1,6 +1,3 @@
-import { loadReportSeries } from "./apiReportSeries";
-import { manilaVisitorPeriod } from "../features/dashboard/data/monthlyVisitors";
-import { loadMonthlyVisitors } from "./apiVisitorAnalytics";
 import { getSupabase } from "./supabase";
 import type {
   AnalyticsRepository,
@@ -14,15 +11,13 @@ export const analyticsRepository: AnalyticsRepository = {
     if (!("latestSunday" in (r.data as object)))
       throw new Error("Dashboard schema update required: apply the dashboard refinements migration in staging.");
     const dashboard = r.data as unknown as ChurchDashboard;
-    const monthlyVisitors = await loadMonthlyVisitors(
-      manilaVisitorPeriod(new Date(dashboard.date + "T00:00:00+08:00")),
-    );
-    return { ...dashboard, monthlyVisitors };
+    if (!Number.isSafeInteger(dashboard.monthlyVisitors) || dashboard.monthlyVisitors < 0)
+      throw new Error("Dashboard visitor count unavailable. Apply the dashboard summary migration.");
+    return dashboard;
   },
-  async report(month) {
-    const r = await getSupabase().rpc("church_report", { p_month: month });
+  async report(month, page = 1) {
+    const r = await getSupabase().rpc("church_report_page", { p_month: month, p_page: page, p_size: 10 });
     if (r.error || !r.data) throw new Error("Report could not be loaded.");
-    const report=r.data as unknown as ChurchReport;
-    return {...report,...await loadReportSeries(report.month)};
+    return r.data as unknown as ChurchReport;
   },
 };

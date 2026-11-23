@@ -23,9 +23,11 @@ const columns = {
 export async function loadExport(
   kind: keyof typeof columns,
   filters: ExportFilters,
+  allowed: () => boolean = () => true,
 ) {
   const rows: Record<string, string | number | null>[] = [];
   for (let offset = 0; ; offset += 500) {
+    if (!allowed()) return;
     const r = await getSupabase().rpc("export_church_rows", {
       p_kind: kind,
       p_from: filters.from || undefined,
@@ -37,6 +39,7 @@ export async function loadExport(
       p_offset: offset,
       p_size: 500,
     });
+    if (!allowed()) return;
     if (r.error || !Array.isArray(r.data))
       throw new Error("Export unavailable");
     const page = r.data as unknown as typeof rows;
@@ -55,8 +58,8 @@ export async function exportRecords(
   allowed: () => boolean,
   metadata: Partial<ExportSheet> = {},
 ) {
-  const data = await loadExport(kind, filters);
-  if (!allowed()) return;
+  const data = await loadExport(kind, filters, allowed);
+  if (!data || !allowed()) return;
   const sheet: ExportSheet = {
     title: `IRM Ministries - ${kind}`,
     subtitle: [filters.from, filters.to].filter(Boolean).join(" to "),

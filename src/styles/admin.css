@@ -5,7 +5,7 @@
   color: theme("colors.text-inverse");
   background:
     linear-gradient(90deg, theme("colors.brand-primary-dark / 95%"), theme("colors.brand-primary-dark / 70%")),
-    url("/images/church-hero.png") center 55% / cover;
+    url("/images/church-hero-1448.webp") center 55% / cover;
   margin-bottom: 24px;
 }
 .church-welcome h2 {
