@@ -56,3 +56,16 @@ it("keeps an invalid login on the sign-in screen with a generic error", async ()
   expect(await screen.findByText(/Unable to sign in/)).toBeInTheDocument();
   expect(screen.getByLabelText("Password")).toHaveValue("");
 });
+
+it("reveals and hides a password without submitting or changing it", async () => {
+ mount();
+ const input = screen.getByLabelText("Password");
+ await userEvent.type(input, "FictionalOnly123!");
+ await userEvent.click(screen.getByRole("button", { name: "Show password" }));
+ expect(input).toHaveAttribute("type", "text");
+ expect(input).toHaveValue("FictionalOnly123!");
+ expect(screen.getByRole("button", { name: "Hide password" })).toHaveAttribute("aria-pressed", "true");
+ await userEvent.click(screen.getByRole("button", { name: "Hide password" }));
+ expect(input).toHaveAttribute("type", "password");
+ expect(input).toHaveValue("FictionalOnly123!");
+});

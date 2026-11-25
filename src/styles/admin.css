@@ -1239,3 +1239,40 @@
 @media (max-width: 640px) { .report-export-panel:not(:has(button)) { display: none; } .pie-chart-plot { height: 240px; } }
 
 @media (max-width: 640px) { .giving-pie-chart { grid-template-columns: minmax(0,1.4fr) minmax(0,1fr); gap: 10px; } .pie-chart-plot { height: 220px; } .pie-legend button { font-size: .75rem; } }
+
+/* Quiet metrics and clear actions in the existing workspace palette. */
+.dashboard-stat { padding: 20px; min-height: 140px; }
+.dashboard-stat dt a { color: theme("colors.foreground"); text-underline-offset: 4px; }
+.dashboard-stat dt a:hover { text-decoration: underline; }
+.dashboard-stat .metric-trend--positive { color: theme("colors.success"); }
+.dashboard-stat .metric-trend--negative { color: theme("colors.destructive"); }
+.dashboard-stat .metric-trend--neutral { color: theme("colors.muted"); }
+.services-panel .demo-table :is(th, td):last-child,
+.users-panel .demo-table :is(th, td):last-child { text-align: right; }
+.account-actions summary { cursor: pointer; min-height: 44px; display: inline-flex; align-items: center; color: theme("colors.link"); text-decoration: underline; text-underline-offset: 4px; }
+.account-actions .member-form-actions { justify-content: flex-end; flex-wrap: wrap; }
+.account-workflow { padding-left: 24px; }
+.account-workflow li + li { margin-top: 8px; }
+@media (max-width: 640px) {
+  .admin-shell .users-panel .demo-table { min-width: 0; width: 100%; table-layout: fixed; }
+  .users-panel .demo-table tr > :nth-child(3),
+  .users-panel .demo-table tr > :nth-child(4) { display: none; }
+  .users-panel .demo-table th:first-child { width: 35%; }
+  .users-panel .demo-table :is(th, td) { overflow-wrap: anywhere; padding: 12px 8px; }
+  .users-panel .demo-table th:last-child { width: 28%; }
+  .account-actions .member-form-actions { flex-direction: column; align-items: stretch; }
+  .account-actions .btn { white-space: nowrap; font-size: .75rem; min-width: 0; padding-inline: 4px; }
+}
+
+.account-dates { display: none; }
+@media (max-width: 640px) { .account-dates { display: block; margin-block: 8px 16px; font-size: .75rem; } .account-dates dd { margin: 0 0 8px; } }
+
+.metric-period { display: block; margin-top: 8px; color: theme("colors.muted"); font-size: .75rem; line-height: 1.5; }
+
+.chart-loading { display: grid; place-items: center; color: theme("colors.muted"); font-size: .875rem; }
+.attendance-chart-loading, .attendance-chart-slot { min-height: 330px; }
+.giving-chart-loading, .giving-chart-slot { min-height: 410px; }
+@media (max-width: 640px) {
+  .attendance-chart-loading, .attendance-chart-slot { min-height: 310px; }
+  .giving-chart-loading, .giving-chart-slot { min-height: 350px; }
+}

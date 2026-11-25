@@ -1,8 +1,7 @@
 import { MemberProfileLink } from "../members/components/MemberProfileLink";
-import { useState } from "react";
+import { lazy, Suspense, useState } from "react";
 import { useQuery } from "@tanstack/react-query";
 import { Link } from "react-router-dom";
-import { Users, ClipboardCheck, HandCoins, UserRoundPlus } from "lucide-react";
 import { analyticsRepository } from "../../services/apiAnalytics";
 import { supabaseMembersRepository } from "../../services/apiMembers";
 import { useMemberMutations } from "../members/useMemberMutations";
@@ -11,11 +10,14 @@ import { MemberAvatar } from "../members/components/MemberAvatar";
 import { StatusBadge } from "../../ui/StatusBadge";
 import { Panel } from "../../ui/Panel";
 import { Button } from "../../ui/Button";
-import { BarChart, LineChart } from "../../ui/Charts";
+import { ChartBoundary } from "../../ui/ChartBoundary";
 import { formatMoney, formatCompactMoney, formatDemoDate } from "../../utils/formatters";
 import { loaderKey } from "../../utils/loaderKey";
 import type { AnalyticsRepository } from "../reports/analyticsTypes";
 import type { MemberRepository } from "../members/data/repository.types";
+
+const BarChart = lazy(() => import("../../ui/Charts").then(module => ({ default: module.BarChart })));
+const LineChart = lazy(() => import("../../ui/Charts").then(module => ({ default: module.LineChart })));
 
 export function ChurchDashboard({
   repository = analyticsRepository,
@@ -40,6 +42,22 @@ export function ChurchDashboard({
       </div>
     );
   const d = query.data;
+  const attendance = d.attendanceComparison;
+  const giving = d.givingComparison;
+  const tone = (change: number | null | undefined) => change == null || change === 0 ? "neutral" : change > 0 ? "positive" : "negative";
+  const attendanceHint = attendance
+    ? attendance.date === null ? "No completed Sunday services"
+      : attendance.current === null ? "Attendance records are missing for this Sunday"
+      : attendance.previous === null ? "Attendance records are missing for the previous Sunday"
+      : attendance.change === 0 ? "Same as previous Sunday"
+      : `${Math.abs(attendance.change!)} ${attendance.change! > 0 ? "more" : "fewer"} than previous Sunday`
+    : null;
+  const givingHint = giving
+    ? giving.current === null ? "No giving recorded this month to date"
+      : giving.previous === null ? "No giving recorded for the comparison period"
+      : giving.change === 0 ? "Same as the comparison period"
+      : `${formatMoney(Math.round(Math.abs(giving.change!) * 100))} ${giving.change! > 0 ? "more" : "less"} than the comparison period`
+    : null;
 
   return (
     <>
@@ -74,42 +92,42 @@ export function ChurchDashboard({
             label: "Members",
             value: d.members,
             hint: `${d.activeMembers} Active`,
-            Icon: Users,
+            href: "/admin/members", tone: "neutral",
           },
           {
             label: "Sunday Attendance",
-            value: d.weekAttendance ?? "?",
-            hint:
+            value: attendance ? attendance.current ?? "—" : d.weekAttendance ?? "—",
+            hint: attendanceHint ?? (
               d.latestSunday === null
                 ? "No completed Sunday services"
                 : d.latestSunday?.records === 0
                   ? "No attendance recorded for this service"
                   : d.attendanceChange === null
                     ? "No previous service to compare"
-                    : `${d.attendanceChange >= 0 ? "+" : ""}${d.attendanceChange} latest vs previous service`,
-            Icon: ClipboardCheck,
+                    : d.attendanceChange === 0 ? "Same as previous service" : `${Math.abs(d.attendanceChange)} ${d.attendanceChange > 0 ? "more" : "fewer"} than previous service`),
+            period: attendance?.date && attendance.previousDate ? `${formatDemoDate(attendance.date)} vs ${formatDemoDate(attendance.previousDate)}` : undefined,
+            href: "/admin/attendance", tone: attendance ? tone(attendance.change) : d.latestSunday && d.latestSunday.records > 0 && d.attendanceChange !== null ? d.attendanceChange > 0 ? "positive" : d.attendanceChange < 0 ? "negative" : "neutral" : "neutral",
           },
           {
             label: "Visitors",
             value: d.monthlyVisitors,
             hint: "Registered visitor this month",
-            Icon: UserRoundPlus,
+            href: "/admin/members", tone: "neutral",
           },
           {
             label: "Total Giving This Month",
-            value: formatCompactMoney(Math.round(d.monthGiving * 100)),
-            hint: `${formatMoney(Math.round(d.lastMonthGiving * 100))} last month`,
-            Icon: HandCoins,
+            value: giving ? giving.current === null ? "—" : formatCompactMoney(Math.round(giving.current * 100)) : formatCompactMoney(Math.round(d.monthGiving * 100)),
+            hint: givingHint ?? `${formatMoney(Math.round(d.lastMonthGiving * 100))} in the full previous month`,
+            period: giving ? `${formatDemoDate(giving.from)}–${formatDemoDate(giving.to)} vs ${formatDemoDate(giving.previousFrom)}–${formatDemoDate(giving.previousTo)}` : undefined,
+            href: "/admin/giving", tone: tone(giving?.change),
           },
-        ].map(({ label, value, hint, Icon }) => (
+        ].map(({ label, value, hint, href, tone, period }) => (
           <div className="dashboard-stat" key={label}>
-            <span className="stat-icon">
-              <Icon size={44} aria-hidden="true" />
-            </span>
             <div>
-              <dt>{label}</dt>
+              <dt><Link to={href}>{label}</Link></dt>
               <dd>{value}</dd>
-              <p>{hint}</p>
+              <p className={`metric-trend metric-trend--${tone}`}>{hint}</p>
+              {period && <small className="metric-period">{period}</small>}
             </div>
           </div>
         ))}
@@ -117,6 +135,9 @@ export function ChurchDashboard({
 
       <div className="workspace-grid dashboard-detail-grid">
         <Panel title="Attendance Trend per Service">
+          <div className="attendance-chart-slot">
+          <ChartBoundary>
+          <Suspense fallback={<div className="chart-loading attendance-chart-loading" role="status">Loading attendance chart…</div>}>
           <BarChart
             label="Attendance Trend per Service"
             data={
@@ -133,6 +154,9 @@ export function ChurchDashboard({
                 : []
             }
           />
+          </Suspense>
+          </ChartBoundary>
+          </div>
         </Panel>
         <Panel
           title="Recent Members"
@@ -170,7 +194,13 @@ export function ChurchDashboard({
         </Panel>
       </div>
       <Panel title="Giving Records" className="mt-6">
+        <div className="giving-chart-slot">
+        <ChartBoundary>
+        <Suspense fallback={<div className="chart-loading giving-chart-loading" role="status">Loading giving chart…</div>}>
         <LineChart label="Giving Records" data={d.givingTrend} />
+        </Suspense>
+        </ChartBoundary>
+        </div>
       </Panel>
       {adding && (
         <MemberForm

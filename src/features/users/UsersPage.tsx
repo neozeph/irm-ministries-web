@@ -25,7 +25,8 @@ function InviteForm({ busy, onSubmit }: { busy: boolean; onSubmit: (name: string
     </fieldset>
   </form>;
 }
-const label = (s: string) => s.replace(/_/g, " ");
+const stateLabels: Record<string, string> = { provider_accepted: "Awaiting acceptance", accepted: "Awaiting activation", reconciliation: "Needs review", pending: "Invitation processing" };
+const label = (s: string) => stateLabels[s] ?? s.replace(/_/g, " ");
 export function UsersPage({ repository = usersRepository }: { repository?: UsersRepository }) {
   const [search, setSearch] = useState(""), [status, setStatus] = useState(""), [page, setPage] = useState(1);
   const [querySearch, setQuerySearch] = useState("");
@@ -56,7 +57,7 @@ export function UsersPage({ repository = usersRepository }: { repository?: Users
     <p className="field-hint">Only the System Operator can manage accounts. All active accounts have full existing administrator access. Email addresses are not shown in the account list.</p>
     {message && <p role="status">{message}</p>}
     {error && !invite && !selected && <p role="alert">{error}</p>}
-    <Panel title="Administrator accounts">
+    <Panel title="Administrator accounts" className="users-panel">
       <TableToolbar label="Account filters">
         <TextField label="Search display name" maxLength={100} value={search} onChange={e => setSearch(e.target.value)}/>
         <SelectField label="Account status" value={status} onChange={e => { setStatus(e.target.value); setPage(1); }}>
@@ -67,7 +68,9 @@ export function UsersPage({ repository = usersRepository }: { repository?: Users
         <DataTable label="Administrator accounts" headers={["Display name", "Status", "Created", "Updated", "Actions"]}>
           {query.data.rows.map(a => <tr key={a.id}>
             <th scope="row">{a.display_name}</th><td>{label(a.state)}{a.last_operation && <small className="field-hint"> Last operation: {a.last_operation}</small>}</td><td>{a.created_at.slice(0, 10)}</td><td>{a.updated_at.slice(0, 10)}</td>
-            <td><div className="member-form-actions">
+            <td><details className="account-actions"><summary aria-label={`Manage ${a.display_name}`}>Manage</summary>
+              <dl className="account-dates"><dt>Created</dt><dd>{a.created_at.slice(0, 10)}</dd><dt>Updated</dt><dd>{a.updated_at.slice(0, 10)}</dd></dl>
+              <div className="member-form-actions">
               {a.is_active ? <Button variant="quiet" disabled={!operator || busy} onClick={() => select(a, "deactivate")}>Deactivate</Button> :
                 ["accepted", "deactivated"].includes(a.state) && <Button variant="quiet" disabled={!operator || busy} onClick={() => select(a, "activate")}>Activate</Button>}
               {a.invitation_id && a.invitation_revision && ["provider_accepted", "pending"].includes(a.state) && <>
@@ -79,7 +82,7 @@ export function UsersPage({ repository = usersRepository }: { repository?: Users
               {a.invitation_id && a.invitation_revision && a.state === "expired" &&
                 <Button variant="quiet" disabled={!operator || busy || ["pending", "reconciliation"].includes(a.last_operation ?? "")} onClick={() => select(a, "renew")}>Renew invitation</Button>}
               {!operator && <span className="field-hint">Operator only</span>}
-            </div></td>
+            </div></details></td>
           </tr>)}
         </DataTable>
         <Pagination page={query.data.page} total={query.data.total} pageSize={10} onPage={setPage} busy={query.isFetching || busy} label="Administrator accounts"/>
@@ -87,7 +90,7 @@ export function UsersPage({ repository = usersRepository }: { repository?: Users
     </Panel>
     <Panel title="Account help" className="mt-6"
       action={<Link className={buttonClasses("secondary")} to="/admin/forgot-password">Password recovery</Link>}>
-      <p>Reset your password by email.</p>
+      <ol className="account-workflow"><li>The System Operator sends an invitation using a name and email address.</li><li>The recipient opens the email and sets a password of at least 12 characters.</li><li>Once acceptance is confirmed, the System Operator selects Manage, then Activate.</li><li>The administrator can now sign in. Every active administrator has full workspace access.</li></ol><p>Members are church records. Adding a member does not create a login.</p><p>Use Resend for a pending invitation, Renew for an expired invitation, or Reissue after a confirmed email provider rejection. An invitation request does not confirm email delivery.</p><p>Reset your password by email.</p>
     </Panel>
     {invite && <Modal open title="Invite administrator" busy={busy} onClose={() => setInvite(false)}>
       {error && <p role="alert">{error}</p>}<InviteForm busy={busy} onSubmit={(name, email) => run({ command: "invite", name, email })}/>

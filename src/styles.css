@@ -2078,10 +2078,10 @@ select[aria-invalid="true"] {
   width: min(440px, calc(100% - 2.5rem));
   margin-block: 3.5rem;
 }
-.setup-page .field-input-wrap {
+.field-input-wrap {
   position: relative;
 }
-.setup-page .field-input-wrap input {
+.field-input-wrap input {
   padding-right: 3.25rem;
 }
 .setup-password-toggle {
@@ -2159,3 +2159,5 @@ select[aria-invalid="true"] {
     margin-block: 2rem;
   }
 }
+
+.login-card > form + a { display: inline-block; margin-top: 24px; }
