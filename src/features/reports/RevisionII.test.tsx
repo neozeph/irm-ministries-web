@@ -80,7 +80,7 @@ it("shows real repository dashboard values, bounded trends and opens the existin
   expect(screen.getByText("5 Active")).toBeInTheDocument();
   expect(screen.getByText("visitor")).toBeInTheDocument();
   expect(document.querySelector(".recent-member-list .group-tag")).toBeNull();
-  expect(screen.getByText("+1 latest vs previous service")).toBeInTheDocument();
+  expect(screen.getByText("1 more than previous service")).toBeInTheDocument();
   expect(screen.getByRole("link", { name: "Take Attendance" })).toHaveAttribute(
     "href",
     "/admin/attendance",
