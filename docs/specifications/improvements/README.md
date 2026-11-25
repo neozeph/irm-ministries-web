@@ -19,5 +19,7 @@ A spec records what a change must achieve and how we prove it works. Checkboxes 
 | [013](013-service-cache-consistency.spec.md) | Refresh analytics after service creation | Verified locally, uncommitted |
 | [014](014-combined-verification.spec.md) | Combined source review and verification audit | Verified locally, uncommitted |
 | [015](015-release-handoff.spec.md) | Release checklist and deployment handoff | Handoff complete; hosted release pending |
+| [016](016-admin-ux.spec.md) | Password visibility, dashboard clarity, responsive actions and performance plan | Implemented locally; hosted release pending |
+| [017](017-dashboard-comparisons.spec.md) | Comparable attendance/giving periods and independent chart loading | Verified locally; staging migration applied and checked; frontend/production pending |
 
 Each implemented spec includes a short beginner explanation. All 15 specs in this improvement round have completed their local deliverables and remain uncommitted. Spec 014 records combined review and verification; Spec 015 contains the release/acceptance handoff. All five migrations are applied to staging and hosted read/API checks passed. Authenticated/large-data acceptance, full recovery readiness, production migrations, hosted CI and frontend deployment remain pending. Further work is added for a demonstrated issue or a new request.

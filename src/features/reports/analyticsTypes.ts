@@ -39,6 +39,22 @@ export interface ChurchReport {
   attendeePage: number;
 }
 export interface ChurchDashboard {
+  attendanceComparison?: {
+    date: string | null;
+    previousDate: string | null;
+    current: number | null;
+    previous: number | null;
+    change: number | null;
+  };
+  givingComparison?: {
+    from: string;
+    to: string;
+    previousFrom: string;
+    previousTo: string;
+    current: number | null;
+    previous: number | null;
+    change: number | null;
+  };
   date: string;
   church: ChurchProfile;
   members: number;
