@@ -13,9 +13,9 @@ for(const width of [390,1440])test('Spec 010 account typing makes one committed 
  await expect(page.getByRole('button',{name:'Invite administrator',exact:true})).toBeDisabled();
  await page.getByLabel('Account status',{exact:true}).selectOption('inactive');
  await expect(page.getByText('No matching administrator accounts.',{exact:true})).toBeVisible();
- expect(reads.at(-1)).toEqual({p_search:'Fictional Alex',p_status:'inactive',p_page:1,p_size:10});
+ expect(reads.at(-1)).toEqual({p_search:'Fictional Alex',p_status:'group:inactive',p_page:1,p_size:10});
  await input.fill('');await expect.poll(()=>reads.at(-1)?.p_search).toBe('');
- expect(reads.at(-1)).toEqual({p_search:'',p_status:'inactive',p_page:1,p_size:10});expect(api.commands).toEqual([]);
+ expect(reads.at(-1)).toEqual({p_search:'',p_status:'group:inactive',p_page:1,p_size:10});expect(api.commands).toEqual([]);
 });
 
 test('Spec 010 late previous search cannot replace newer account results',async({page,api})=>{

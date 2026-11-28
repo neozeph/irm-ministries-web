@@ -55,7 +55,7 @@ export const test = base.extend<{ api: {
         case '/rest/v1/rpc/get_my_admin_profile': return reply(route, 'Fictional Operator');
         case '/rest/v1/rpc/list_admin_accounts': {
           const filters = route.request().postDataJSON();
-          const matches = api.rows.filter(a => a.display_name.toLowerCase().includes(filters.p_search.trim().toLowerCase()) && (!filters.p_status || a.state === filters.p_status));
+          const matches = api.rows.filter(a => a.display_name.toLowerCase().includes(filters.p_search.trim().toLowerCase()) && (!filters.p_status || a.state === filters.p_status || (filters.p_status === 'group:invited' && ['pending','provider_accepted','accepted'].includes(a.state)) || (filters.p_status === 'group:inactive' && ['inactive','deactivated','cancelled','expired','failed','reconciliation'].includes(a.state))));
           const total = matches.length;
           const current = Math.min(filters.p_page, Math.max(1, Math.ceil(total / filters.p_size)));
           const rows = structuredClone(matches.slice((current - 1) * filters.p_size, current * filters.p_size));

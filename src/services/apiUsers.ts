@@ -17,7 +17,7 @@ export async function chooseAdminUsername(username: string) {
 }
 export const usersRepository: UsersRepository = {
   async list(f) {
-    const r = await rpc("list_admin_accounts", { p_search: f.search, p_status: f.status, p_page: f.page, p_size: 10 });
+    const r = await rpc("list_admin_accounts", { p_search: f.search, p_status: ["inactive", "invited"].includes(f.status) ? `group:${f.status}` : f.status, p_page: f.page, p_size: 10 });
     const p = r.data as AccountPage | null;
     if (r.error || !p || !Array.isArray(p.rows) || !Number.isInteger(p.total) || p.total < 0 || !Number.isInteger(p.page) || p.page < 1 || typeof p.operator !== "boolean" ||
       p.rows.some(a => !a || typeof a.id !== "string" || typeof a.display_name !== "string" || typeof a.is_active !== "boolean" ||

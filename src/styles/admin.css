@@ -1249,8 +1249,6 @@
 .dashboard-stat .metric-trend--neutral { color: theme("colors.muted"); }
 .services-panel .demo-table :is(th, td):last-child,
 .users-panel .demo-table :is(th, td):last-child { text-align: right; }
-.account-actions summary { cursor: pointer; min-height: 44px; display: inline-flex; align-items: center; color: theme("colors.link"); text-decoration: underline; text-underline-offset: 4px; }
-.account-actions .member-form-actions { justify-content: flex-end; flex-wrap: wrap; }
 .account-workflow { padding-left: 24px; }
 .account-workflow li + li { margin-top: 8px; }
 @media (max-width: 640px) {
@@ -1260,12 +1258,9 @@
   .users-panel .demo-table th:first-child { width: 35%; }
   .users-panel .demo-table :is(th, td) { overflow-wrap: anywhere; padding: 12px 8px; }
   .users-panel .demo-table th:last-child { width: 28%; }
-  .account-actions .member-form-actions { flex-direction: column; align-items: stretch; }
   .account-actions .btn { white-space: nowrap; font-size: .75rem; min-width: 0; padding-inline: 4px; }
 }
 
-.account-dates { display: none; }
-@media (max-width: 640px) { .account-dates { display: block; margin-block: 8px 16px; font-size: .75rem; } .account-dates dd { margin: 0 0 8px; } }
 
 .metric-period { display: block; margin-top: 8px; color: theme("colors.muted"); font-size: .75rem; line-height: 1.5; }
 
@@ -1276,3 +1271,29 @@
   .attendance-chart-loading, .attendance-chart-slot { min-height: 310px; }
   .giving-chart-loading, .giving-chart-slot { min-height: 350px; }
 }
+
+/* Compact data rows. Keep the rest of the workspace controls unchanged. */
+.admin-shell .demo-table thead th { padding: 8px 12px; }
+.admin-shell .panel .demo-table tbody :is(th, td) { padding: 6px 12px; }
+.admin-shell .demo-table .btn { min-height: 36px; padding-block: 6px; }
+.admin-shell .demo-table .member-avatar { width: 28px; height: 28px; }
+.admin-shell .demo-table .demo-status { padding: 2px 6px; white-space: nowrap; }
+.admin-shell .account-actions { margin-top: 0; justify-content: flex-end; gap: 4px; flex-wrap: wrap; }
+.admin-shell .account-actions .btn { white-space: nowrap; }
+.admin-shell .attendance-item { min-height: 0; padding: 2px 12px; }
+@media (max-width: 640px) {
+  .admin-shell .panel .demo-table tbody :is(th, td) { padding: 6px 8px; }
+  .admin-shell .demo-table .btn { min-height: 44px; }
+  .admin-shell .users-panel .demo-table th:first-child { width: 34%; }
+  .admin-shell .users-panel .demo-table th:last-child { width: 34%; }
+  .admin-shell .account-actions .btn { font-size: .75rem; padding-inline: 4px; }
+  .admin-shell .attendance-item { padding-block: 2px; }
+}
+
+.admin-shell .users-panel .demo-table tbody th { max-width: 160px; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+
+.admin-shell .users-panel .demo-table td:nth-child(3), .admin-shell .users-panel .demo-table td:nth-child(4) { white-space: nowrap; }
+
+@media (pointer: coarse) { .admin-shell .demo-table .btn { min-height: 44px; } }
+
+@media (max-width: 640px) { .admin-shell .users-panel .demo-table tbody th { white-space: normal; max-width: none; overflow: visible; text-overflow: clip; } }
