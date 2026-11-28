@@ -9,6 +9,12 @@ export async function confirmAdminInvitation() {
   const r = await rpc("confirm_admin_invitation");
   if (r.error || typeof r.data !== "boolean") throw new Error("Invitation acceptance could not be confirmed. Reopen setup to retry; your account was not activated.");
 }
+export async function chooseAdminUsername(username: string) {
+  const client = getSupabase();
+  const call = client.rpc.bind(client) as unknown as (name: string, args: Record<string, unknown>) => Promise<{ data: unknown; error: unknown }>;
+  const result = await call("set_my_admin_username", { p_username: username.trim().toLowerCase() });
+  if (result.error || result.data !== username.trim().toLowerCase()) throw new Error("Username unavailable or setup could not be confirmed.");
+}
 export const usersRepository: UsersRepository = {
   async list(f) {
     const r = await rpc("list_admin_accounts", { p_search: f.search, p_status: f.status, p_page: f.page, p_size: 10 });

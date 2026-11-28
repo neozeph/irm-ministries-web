@@ -47,7 +47,7 @@ export function Login() {
             } catch {
               resetField("password");
               setError(
-                "Unable to sign in. Check your email and password and try again.",
+                "Unable to sign in. Check your username or email and password and try again.",
               );
             } finally {
               login.reset();
@@ -55,15 +55,14 @@ export function Login() {
           })}
         >
           <TextField
-            label="Email address"
-            type="email"
+            label="Username or email"
+            type="text"
             autoComplete="username"
+            autoCapitalize="none"
+            spellCheck={false}
             {...register("email", {
-              required: "Email is required.",
-              pattern: {
-                value: /^[^\s@]+@[^\s@]+\.[^\s@]+$/,
-                message: "Enter a valid email address.",
-              },
+              required: "Enter your username or email.",
+              validate: value => /^[a-z][a-z0-9._-]{2,29}$/i.test(value.trim()) || /^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(value.trim()) || "Enter a valid username or email address.",
             })}
             error={errors.email?.message}
             required

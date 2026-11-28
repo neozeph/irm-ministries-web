@@ -21,5 +21,7 @@ A spec records what a change must achieve and how we prove it works. Checkboxes 
 | [015](015-release-handoff.spec.md) | Release checklist and deployment handoff | Handoff complete; hosted release pending |
 | [016](016-admin-ux.spec.md) | Password visibility, dashboard clarity, responsive actions and performance plan | Implemented locally; hosted release pending |
 | [017](017-dashboard-comparisons.spec.md) | Comparable attendance/giving periods and independent chart loading | Verified locally; staging migration applied and checked; frontend/production pending |
+| [018](018-staging-auth-origin.spec.md) | Official staging email and authentication origin | Hosted settings verified; fresh email click-through pending |
+| [019](019-admin-username-login.spec.md) | Self-chosen administrator usernames and password visibility | Staging migration applied/checked; function/frontend and admin workflow acceptance pending |
 
 Each implemented spec includes a short beginner explanation. All 15 specs in this improvement round have completed their local deliverables and remain uncommitted. Spec 014 records combined review and verification; Spec 015 contains the release/acceptance handoff. All five migrations are applied to staging and hosted read/API checks passed. Authenticated/large-data acceptance, full recovery readiness, production migrations, hosted CI and frontend deployment remain pending. Further work is added for a demonstrated issue or a new request.
