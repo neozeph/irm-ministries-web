@@ -105,6 +105,16 @@ export async function signIn({
   email: string;
   password: string;
 }) {
+  if (!email.includes("@")) {
+    const { data, error } = await getSupabase().functions.invoke("username-login", {
+      body: { username: email.trim().toLowerCase(), password },
+    });
+    if (error || typeof data?.access_token !== "string" || typeof data?.refresh_token !== "string")
+      throw new Error("Unable to sign in. Check your username or email and password and try again.");
+    const session = await getSupabase().auth.setSession({ access_token: data.access_token, refresh_token: data.refresh_token });
+    if (session.error || !session.data.user) throw new Error("Unable to sign in.");
+    return session.data.user;
+  }
   const result = await getSupabase().auth.signInWithPassword({
     email: email.trim(),
     password,

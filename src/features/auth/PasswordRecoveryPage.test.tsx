@@ -43,6 +43,23 @@ function mount(mode: "request" | "reset") {
     </MemoryRouter>,
   );
 }
+it("independently reveals reset passwords without changing or submitting them", async () => {
+  mount("reset");
+  const password = await screen.findByLabelText("New password");
+  const confirmation = screen.getByLabelText("Confirm password");
+  await userEvent.type(password, "FictionalOnly123!");
+  await userEvent.type(confirmation, "FictionalOnly123!");
+  await userEvent.click(screen.getByRole("button", { name: "Show new password" }));
+  expect(password).toHaveAttribute("type", "text");
+  expect(confirmation).toHaveAttribute("type", "password");
+  await userEvent.click(screen.getByRole("button", { name: "Show confirm password" }));
+  expect(confirmation).toHaveAttribute("type", "text");
+  await userEvent.click(screen.getByRole("button", { name: "Hide new password" }));
+  expect(password).toHaveAttribute("type", "password");
+  expect(password).toHaveValue("FictionalOnly123!");
+  expect(confirmation).toHaveValue("FictionalOnly123!");
+  expect(auth.updateUser).not.toHaveBeenCalled();
+});
 it("requests recovery with a fixed same-origin redirect and neutral confirmation", async () => {
   mount("request");
   const user = userEvent.setup();

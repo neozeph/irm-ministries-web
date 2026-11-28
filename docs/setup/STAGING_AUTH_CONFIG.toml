@@ -3,6 +3,6 @@
 project_id = "irm-ministries-staging"
 
 [auth]
-site_url = "http://localhost:5173"
-additional_redirect_urls = ["http://localhost:5173/admin/setup", "http://localhost:5173/admin/reset-password"]
+site_url = "https://irm-ministries-staging.vercel.app"
+additional_redirect_urls = ["https://irm-ministries-staging.vercel.app/admin/setup", "https://irm-ministries-staging.vercel.app/admin/reset-password", "http://localhost:5173/admin/setup", "http://localhost:5173/admin/reset-password"]
 enable_signup = false

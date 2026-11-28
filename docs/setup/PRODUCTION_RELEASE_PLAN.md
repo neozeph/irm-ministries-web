@@ -1,5 +1,7 @@
 # Production release plan
 
+Current status: see [the November 28 launch checklist](LAUNCH_STATUS.md). The staging Vercel app is now live, and improvement specs 017–018 record subsequent staging database/Auth work. The preparation notes below retain their November 20 context; production inventory and approval remain separate.
+
 November 20, 2026. **Preparation only. Production remains HOLD until the gates below are satisfied and the concrete deployment is approved.**
 
 ## Current release evidence

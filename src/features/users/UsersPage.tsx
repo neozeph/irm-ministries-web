@@ -13,6 +13,7 @@ import { Pagination } from "../../ui/Pagination";
 import { usersRepository } from "../../services/apiUsers";
 import { accountStates, type AccountCommand, type AdminAccount, type UsersRepository } from "./types";
 import { useUsers } from "./useUsers";
+import { ChooseUsername } from "../auth/ChooseUsername";
 
 function InviteForm({ busy, onSubmit }: { busy: boolean; onSubmit: (name: string, email: string) => Promise<void> }) {
   const { register, handleSubmit, formState: { errors } } = useForm<{ name: string; email: string }>();
@@ -90,6 +91,7 @@ export function UsersPage({ repository = usersRepository }: { repository?: Users
     </Panel>
     <Panel title="Account help" className="mt-6"
       action={<Link className={buttonClasses("secondary")} to="/admin/forgot-password">Password recovery</Link>}>
+      <ChooseUsername/>
       <ol className="account-workflow"><li>The System Operator sends an invitation using a name and email address.</li><li>The recipient opens the email and sets a password of at least 12 characters.</li><li>Once acceptance is confirmed, the System Operator selects Manage, then Activate.</li><li>The administrator can now sign in. Every active administrator has full workspace access.</li></ol><p>Members are church records. Adding a member does not create a login.</p><p>Use Resend for a pending invitation, Renew for an expired invitation, or Reissue after a confirmed email provider rejection. An invitation request does not confirm email delivery.</p><p>Reset your password by email.</p>
     </Panel>
     {invite && <Modal open title="Invite administrator" busy={busy} onClose={() => setInvite(false)}>

@@ -1,5 +1,7 @@
 # IRM Ministries Cupang — Project Summary
 
+For current launch requirements and November 28 staging evidence, use [Launch status](setup/LAUNCH_STATUS.md). The dated summary below preserves earlier implementation context.
+
 **As of November 17, 2026 (Asia/Manila).**
 
 The project has grown from a website and management prototype into a connected church administration app. Members, attendance, Giving, reports, settings and administrator management have implementations. The latest controlled staging walkthrough is complete with documented limits. **Production release remains on hold.**

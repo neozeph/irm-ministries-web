@@ -1,0 +1,38 @@
+# Launch status — November 28, 2026
+
+Current release checklist. Historical reports retain their original dates and are not the current status board. Production readiness is not yet established. No new hosted mutations were performed for this review.
+
+## Completed evidence
+
+- Core scope exists: public church website, dashboard, members, fixed groups, service attendance, giving, reports/exports, settings and administrator management.
+- Latest recorded complete local runs after username work: 461 unit/integration tests and 107 browser tests passed, alongside both typechecks and production build. Current local HEAD at this review is `2695b27`; current GitHub Actions/deployment SHA parity has not been checked.
+- Official staging app: https://irm-ministries-staging.vercel.app/ . It uses the staging Supabase project, as checked November 26.
+- Dashboard comparison migration applied and SQL-verified on staging. Latest Auth origins, invitation-service origin/callback, branded email previews and live CORS verified November 26. See improvement specs 017 and 018.
+- Fresh public hosted checks November 28: `/`, `/admin/login`, `/admin/setup` and `/admin/reset-password` return 200. Admin routes return `X-Robots-Tag: noindex, nofollow` and `Cache-Control: private, no-store`. A nonexistent JavaScript asset returns 404.
+- Username/email login and self-chosen usernames are implemented (improvement 019). Migration 020 was applied and grant/preservation-checked on staging November 28. Deploy the public password-verifying `username-login` function and matching frontend before hosted username acceptance. No usernames were assigned or accounts changed by migration application.
+
+## Requirements still open before launch
+
+| Priority | Requirement | Completion evidence | Owner |
+| --- | --- | --- | --- |
+| 1 | Confirm real operator readiness | Intended owner signs in as active System Operator and can manage administrators. Existing fixture/operator records do not establish owner access. | Church owner + technical operator |
+| 1 | Finish fresh-email acceptance on official staging origin | One controlled invite reaches `/admin/setup`; recipient accepts, operator activates, recipient signs in. Fresh password recovery reaches `/admin/reset-password` and completes. Record delivery and user confirmation. | Owner + tester |
+| 1 | Finish final hosted business acceptance | On the deployed staging candidate, reconcile a controlled member/service/attendance/giving/report/export workflow against expected results. Previous API/manual walkthrough evidence exists; local fixture tests do not replace this final hosted pass. | Church tester + technical operator |
+| 1 | Establish recovery readiness | Verified private backup covers database and the separately required Auth/Storage recovery scope. Successful isolated restore evidence, backup custodian and rollback procedure recorded. Application JSON alone is insufficient. | Technical operator |
+| 1 | Confirm production destination and backend parity | Explicit production project and approved HTTPS origin; fresh inventory of migration history, functions, grants and configuration; reviewed exact pending migration plan. Never assume staging history matches production. | Owner + technical operator |
+| 1 | Freeze and verify release candidate | Exact committed release SHA, green GitHub Actions for that SHA, Vercel build/environment identity and prior compatible artifact. Current uncommitted staging-config documentation must be accounted for. | Technical operator |
+| 1 | Approve operational ownership and publishable information | Confirm schedules/contact/location/photos; approved data handling and recovery/restore/erase authority; named support/incident contact and error-monitoring destination. Every active administrator currently has broad workspace access. | Church owner |
+| 1 | Execute production release and smoke checks | Apply reviewed backend changes, configure production callbacks/SMTP/origin, deploy matching frontend, verify sign-in/authorization/headers/direct routes and key read-only flows. Record owner acceptance. | Owner + technical operator |
+
+## Work that can wait
+
+Additional visual polish, richer dashboard interaction, member/visitor historical analytics, custom staff roles, public self-service/check-in and a public content editor are not prerequisites for the approved trusted-administrator release. Staff roles become a blocker only if the church requires restricted financial access at launch. A purchased custom domain is not inherently required if the approved production Vercel HTTPS address is acceptable.
+
+## Execution order
+
+1. Close owner/operator access and fresh-email acceptance on the official staging app.
+2. Finish hosted business acceptance and isolated recovery evidence.
+3. Pin the release SHA and green CI, inspect the production target, and prepare its exact change/rollback plan.
+4. Obtain concrete production release approval, deploy backend then frontend, and record the smoke-check results.
+
+Launch date is not yet agreed. Update this checklist after each completed milestone; do not mark a requirement complete from assumptions or from an older report's pending/completed label alone.

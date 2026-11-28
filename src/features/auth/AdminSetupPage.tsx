@@ -5,7 +5,7 @@ import { TextField } from "../../ui/TextField";
 import { Button } from "../../ui/Button";
 import { Notice } from "../../ui/Notice";
 import { getSupabase } from "../../services/supabase";
-import { confirmAdminInvitation } from "../../services/apiUsers";
+import { chooseAdminUsername, confirmAdminInvitation } from "../../services/apiUsers";
 import { Eye, EyeOff, Check } from "lucide-react";
 import { PasswordRecoveryError, updatePassword } from "../../services/apiAuth";
 
@@ -38,6 +38,7 @@ export function AdminSetupPage() {
     "loading" | "password" | "acceptance" | "complete" | "unavailable"
   >("loading");
   const [password, setPassword] = useState("");
+  const [username, setUsername] = useState("");
   const [confirmation, setConfirmation] = useState("");
   const [error, setError] = useState("");
   const [busy, setBusy] = useState(false);
@@ -66,10 +67,13 @@ export function AdminSetupPage() {
   async function completeAcceptance() {
     setBusy(true);
     setError("");
-    try { await confirmAdminInvitation(); setState("complete"); }
-    catch { setError("Password set, but invitation acceptance could not be confirmed. Retry acceptance without changing your password again."); }
+    try { await confirmAdminInvitation(); if (username.trim()) await chooseAdminUsername(username); setState("complete"); }
+    catch { setError(username.trim() ? "Password set, but setup could not be completed. The username may be unavailable. Choose another or leave it blank to use your email, then retry." : "Password set, but invitation acceptance could not be confirmed. Retry acceptance without changing your password again."); }
     finally { setBusy(false); }
   }
+  const usernameField = (<TextField label="Username (optional)" value={username} onChange={event => setUsername(event.target.value)} disabled={busy}
+          autoComplete="username" autoCapitalize="none" spellCheck={false} maxLength={30}
+          hint="Choose 3–30 characters, starting with a letter. Letters, numbers, dots, underscores and hyphens only. Usernames ignore capitalization and cannot be changed here after saving. Leave blank to use your email."/>);
   return (
     <div className="login-page setup-page">
       <header className="login-nav setup-nav">
@@ -78,6 +82,7 @@ export function AdminSetupPage() {
       </header>
       <main className="login-card">
         <h1>Administrator setup</h1>
+
         {state === "loading" && (
           <p role="status">Checking your invitation...</p>
         )}
@@ -98,6 +103,7 @@ export function AdminSetupPage() {
               onSubmit={async (event) => {
                 event.preventDefault();
                 setError("");
+                if (username.trim() && !/^[a-z][a-z0-9._-]{2,29}$/i.test(username.trim())) { setError("Enter a valid username, or leave it blank to use your email."); return; }
                 if (password.length < 12) {
                   setError("Use at least 12 characters.");
                   return;
@@ -126,6 +132,7 @@ export function AdminSetupPage() {
                 }
               }}
             >
+              {usernameField}
               <SetupPasswordField id="setup-password" label="New password" toggleLabel="new password"
                 hint="Use at least 12 characters." value={password} onChange={setPassword} busy={busy} matched={matched}/>
               <SetupPasswordField id="setup-confirmation" label="Confirm password" toggleLabel="confirmation password"
@@ -145,6 +152,7 @@ export function AdminSetupPage() {
           </>
         )}
         {state === "acceptance" && <>
+          {usernameField}
           {error && <Notice live tone="error">{error}</Notice>}
           <Button loading={busy} onClick={() => void completeAcceptance()}>Confirm invitation acceptance</Button>
         </>}

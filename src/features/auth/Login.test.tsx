@@ -6,7 +6,7 @@ import { Login } from "../../pages/Login";
 import { getSupabase } from "../../services/supabase";
 import { setLogoutStatus, logoutStatus } from '../../services/localLogout';
 vi.mock("../../services/supabase", () => {
-  const client = { auth: { signInWithPassword: vi.fn() } };
+  const client = { auth: { signInWithPassword: vi.fn(), setSession: vi.fn() }, functions: { invoke: vi.fn() } };
   return { getSupabase: () => client };
 });
 function mount() {
@@ -21,6 +21,17 @@ function mount() {
     </MemoryRouter>,
   );
 }
+it("signs in with a username through the private resolver and installs the provider session", async () => {
+  vi.mocked(getSupabase().functions.invoke).mockResolvedValue({ data: { access_token: "test-access", refresh_token: "test-refresh" }, error: null } as never);
+  vi.mocked(getSupabase().auth.setSession).mockResolvedValue({ data: { user: { id: "test" } }, error: null } as never);
+  mount();
+  await userEvent.type(screen.getByLabelText("Username or email"), "Ana.Santos");
+  await userEvent.type(screen.getByLabelText("Password"), "FictionalOnly123!");
+  await userEvent.click(screen.getByRole("button", { name: "Sign in" }));
+  await screen.findByRole("heading", { name: "Workspace destination" });
+  expect(getSupabase().functions.invoke).toHaveBeenCalledWith("username-login", { body: { username: "ana.santos", password: "FictionalOnly123!" } });
+  expect(getSupabase().auth.setSession).toHaveBeenCalledWith({ access_token: "test-access", refresh_token: "test-refresh" });
+});
 it("submits email/password and navigates without an MFA challenge", async () => {
   setLogoutStatus('failed');
   vi.mocked(getSupabase().auth.signInWithPassword).mockResolvedValue({
@@ -29,7 +40,7 @@ it("submits email/password and navigates without an MFA challenge", async () => 
   } as never);
   mount();
   const user = userEvent.setup();
-  await user.type(screen.getByLabelText("Email address"), "demo@example.com");
+  await user.type(screen.getByLabelText("Username or email"), "demo@example.com");
   await user.type(screen.getByLabelText("Password"), "FictionalOnly123!");
   await user.click(screen.getByRole("button", { name: "Sign in" }));
   expect(
@@ -48,7 +59,7 @@ it("keeps an invalid login on the sign-in screen with a generic error", async ()
   } as never);
   mount();
   await userEvent.type(
-    screen.getByLabelText("Email address"),
+    screen.getByLabelText("Username or email"),
     "demo@example.com",
   );
   await userEvent.type(screen.getByLabelText("Password"), "wrong");

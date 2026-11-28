@@ -11,6 +11,18 @@ vi.mock("../../services/supabase", () => {
   };
   return { getSupabase: () => client };
 });
+it("lets the invited admin choose a normalized username after password setup and acceptance", async () => {
+  vi.mocked(getSupabase().auth.getUser).mockResolvedValue({ data: { user: { id: "test", email_confirmed_at: "2026-11-28" } }, error: null } as never);
+  vi.mocked(getSupabase().auth.updateUser).mockResolvedValue({ error: null } as never);
+  vi.mocked(getSupabase().rpc).mockResolvedValueOnce({ data: true, error: null } as never).mockResolvedValueOnce({ data: "ana.santos", error: null } as never);
+  render(<MemoryRouter><AdminSetupPage/></MemoryRouter>);
+  await userEvent.type(await screen.findByLabelText("Username (optional)"), "Ana.Santos");
+  await userEvent.type(screen.getByLabelText("New password"), "FictionalOnly123!");
+  await userEvent.type(screen.getByLabelText("Confirm password"), "FictionalOnly123!");
+  await userEvent.click(screen.getByRole("button", { name: "Set password" }));
+  await screen.findByRole("link", { name: "Continue to sign in" });
+  expect(getSupabase().rpc).toHaveBeenLastCalledWith("set_my_admin_username", { p_username: "ana.santos" });
+});
 it("confirms invitation acceptance after password setup and retries acceptance without changing the password twice", async () => {
   vi.mocked(getSupabase().auth.getUser).mockResolvedValue({ data: { user: { id: "demo-auth", email_confirmed_at: "2026-11-10" } }, error: null } as never);
   vi.mocked(getSupabase().auth.updateUser).mockResolvedValue({ error: null } as never);
