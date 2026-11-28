@@ -17,13 +17,14 @@ for (const width of [360, 390, 768, 1440]) {
     expect(recovery!.y - submit!.y - submit!.height).toBeGreaterThanOrEqual(24);
     await page.screenshot({ path: `test-results/admin-login-${width}.png`, fullPage: true });
     await page.goto('/admin/users');
-    const manage = page.getByText('Manage', { exact: true }).first();
+    const manage = page.getByRole('button', { name: 'Deactivate', exact: true });
     await expect(manage).toBeVisible();
+    const row = await manage.locator("xpath=ancestor::tr").boundingBox();
+    expect(row!.height).toBeLessThanOrEqual(width <= 640 ? 60 : 54);
     expect(await page.evaluate(() => document.documentElement.scrollWidth <= innerWidth)).toBe(true);
     const action = await manage.boundingBox();
     const table = await page.getByRole('table', { name: 'Administrator accounts', exact: true }).boundingBox();
     expect(action!.x + action!.width).toBeGreaterThan(table!.x + table!.width * .85);
-    await manage.click();
     await expect(page.getByRole('button', { name: 'Deactivate', exact: true })).toBeVisible();
     await page.screenshot({ path: `test-results/admin-users-${width}.png`, fullPage: true });
   });

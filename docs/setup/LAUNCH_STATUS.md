@@ -10,8 +10,11 @@ Current release checklist. Historical reports retain their original dates and ar
 - Dashboard comparison migration applied and SQL-verified on staging. Latest Auth origins, invitation-service origin/callback, branded email previews and live CORS verified November 26. See improvement specs 017 and 018.
 - Fresh public hosted checks November 28: `/`, `/admin/login`, `/admin/setup` and `/admin/reset-password` return 200. Admin routes return `X-Robots-Tag: noindex, nofollow` and `Cache-Control: private, no-store`. A nonexistent JavaScript asset returns 404.
 - Username/email login and self-chosen usernames are implemented (improvement 019). Migration 020 was applied and grant/preservation-checked on staging November 28. Deploy the public password-verifying `username-login` function and matching frontend before hosted username acceptance. No usernames were assigned or accounts changed by migration application.
+- November 28 access follow-up: the user explicitly requested making their supplied verified staging account the System Operator. Its existing profile was activated and the singleton operator designation transferred in one audited transaction. Postflight confirms the target is active and designated, exactly one operator remains, all 12 Auth users/10 profiles and business counts are preserved, and audit rows increased from 81 to 83 (activation and transfer). The previous account was preserved. Real owner sign-in and administrator workflow acceptance remain pending. Production is unchanged.
 
 ## Requirements still open before launch
+
+November 29 UI update: improvement 020 implements compact table rows, direct Activate/Deactivate buttons and three visible account statuses. All 463 unit/integration tests pass. Browser verification includes the full suite plus corrected search-filter/density reruns, documented in spec 020. Apply migration 021 (grouped account-list filtering) before releasing this frontend. Hosted account permissions and lifecycle states are unchanged by this local work.
 
 | Priority | Requirement | Completion evidence | Owner |
 | --- | --- | --- | --- |
