@@ -1,5 +1,10 @@
 # Functional requirements
 
+## Current approved invitation flow — November 29, 2026
+
+The owner approved removing the second activation step: the System Operator invites, the recipient completes verified invitation/password setup, and first acceptance activates the profile atomically with audit history. Only the active System Operator may invite/deactivate/reactivate administrators. Deactivation preserves history and repeat setup cannot restore revoked access. The migration changes no existing accounts in bulk. Staging migration 024 is applied; matching frontend/email publication and controlled hosted acceptance remain pending. This supersedes the earlier separate-approval workflow below. See [improvement 030](specifications/improvements/030-invitation-activation-toasts.spec.md).
+
+
 ## Current delivery status — November 29, 2026
 
 Connected implementations exist for Members, fixed Groups, service attendance, Giving, Dashboard, Reports/exports, Settings and administrator management. The older placeholder/prototype tables below are historical, not the current feature inventory. Latest administrator refinements use email-only invitations and username-only presentation; staging migrations through 023 and the invitation function are applied. Matching frontend deployment remains pending in the recorded evidence.

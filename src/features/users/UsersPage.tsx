@@ -15,13 +15,14 @@ import { type AccountCommand, type AdminAccount, type UsersRepository } from "./
 import { useUsers } from "./useUsers";
 import { accountStatus, visibleAccountStatuses } from "./accountPresentation";
 import { ChooseUsername } from "../auth/ChooseUsername";
+import toast from "react-hot-toast";
 
 function InviteForm({ busy, onSubmit }: { busy: boolean; onSubmit: (email: string) => Promise<void> }) {
   const { register, handleSubmit, formState: { errors } } = useForm<{ email: string }>();
   return <form noValidate onSubmit={handleSubmit(v => onSubmit(v.email.trim().toLowerCase()))}>
     <fieldset disabled={busy} className="settings-form">
       <TextField label="Invitation email" type="email" {...register("email", { required: "Enter the invitation email.", maxLength: 254, pattern: { value: /^[^\s@]+@[^\s@]+\.[^\s@]+$/, message: "Enter a valid email." } })} error={errors.email?.message}/>
-      <p className="field-hint">Recipients must accept before activation. Active admins have full access.</p>
+      <p className="field-hint">Recipients get full admin access after completing setup.</p>
       <Button type="submit" loading={busy}>Send invitation</Button>
     </fieldset>
   </form>;
@@ -41,21 +42,21 @@ export function UsersPage({ repository = usersRepository }: { repository?: Users
   }, [search, querySearch]);
   const { query, command, busy } = useUsers(repository, { search: querySearch, status, page });
   const [invite, setInvite] = useState(false), [selected, setSelected] = useState<{ account: AdminAccount; action: AccountCommand["command"] }>();
-  const [reason, setReason] = useState(""), [error, setError] = useState(""), [message, setMessage] = useState("");
+  const [reason, setReason] = useState(""), [error, setError] = useState("");
   const operator = query.data?.operator === true;
   async function run(c: Omit<AccountCommand, "id">) {
-    setError(""); setMessage("");
+    setError("");
     try {
       const outcome = await command({ ...c, id: crypto.randomUUID() });
       if (!outcome) return;
-      setMessage(outcome === "succeeded" ? (["invite", "resend", "renew", "reissue"].includes(c.command) ? "Invitation requested. Ask the recipient to check their inbox." : "Changes saved.") : outcome === "failed" ? "Request failed. Reload accounts before trying again." : "Do not repeat this request. Ask the System Operator to review it.");
+      if (outcome === "succeeded") toast.success(["invite", "resend", "renew", "reissue"].includes(c.command) ? "Invitation requested. Ask the recipient to check their inbox." : "Changes saved.");
+      else setError(outcome === "failed" ? "Request failed. Reload accounts before trying again." : "Do not repeat this request. Ask the System Operator to review it.");
       setInvite(false); setSelected(undefined); setReason("");
     } catch { setError("Unable to confirm this change. Reload accounts before trying again."); }
   }
   function select(account: AdminAccount, action: AccountCommand["command"]) { setSelected({ account, action }); setReason(""); setError(""); }
   return <WorkspacePage connected title="User Management" description="Trusted administrator accounts."
     action="Invite administrator" onAction={() => { setInvite(true); setError(""); }} actionDisabled={!operator || query.isFetching || busy}>
-    {message && <p role="status">{message}</p>}
     {error && !invite && !selected && <p role="alert">{error}</p>}
     <Panel title="Administrator accounts" className="users-panel" description={query.data?.operator === false ? "Only the System Operator can manage accounts." : undefined}>
       <TableToolbar label="Account filters">
@@ -97,7 +98,7 @@ export function UsersPage({ repository = usersRepository }: { repository?: Users
         <Link className={buttonClasses("secondary", false, "account-recovery-action")} to="/admin/forgot-password">Password recovery</Link>
       </div>
       <details className="account-access-guide"><summary>How administrator access works</summary>
-      <ol className="account-workflow"><li><strong>Invite administrator.</strong> Send an email invitation.</li><li><strong>Set up the account.</strong> Open the email, choose a username and set a password of at least 12 characters.</li><li><strong>Activate.</strong> After acceptance, the System Operator activates the account.</li><li><strong>Sign in.</strong> The administrator uses their username or email and password.</li></ol>
+      <ol className="account-workflow"><li><strong>Invite administrator.</strong> Send an email invitation.</li><li><strong>Set up the account.</strong> Open the email, choose a username and set a password of at least 12 characters.</li><li><strong>Access is ready.</strong> Verified setup activates the account automatically.</li><li><strong>Sign in.</strong> The administrator uses their username or email and password.</li></ol>
       <p>Active admins have full access. Church members do not get logins.</p><p>Resend pending invitations, Renew expired ones, or Reissue after a confirmed delivery failure.</p>
       </details>
     </Panel>

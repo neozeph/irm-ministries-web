@@ -1,5 +1,10 @@
 # Administrator access implementation specification
 
+## Current approved invitation flow — November 29, 2026
+
+The owner approved removing the second activation step: the System Operator invites, the recipient completes verified invitation/password setup, and first acceptance activates the profile atomically with audit history. Only the active System Operator may invite/deactivate/reactivate administrators. Deactivation preserves history and repeat setup cannot restore revoked access. The migration changes no existing accounts in bulk. Staging migration 024 is applied; matching frontend/email publication and controlled hosted acceptance remain pending. This supersedes the earlier separate-approval workflow below. See [improvement 030](specifications/improvements/030-invitation-activation-toasts.spec.md).
+
+
 ## Approved User Management policy and local implementation — November 15, 2026
 
 Only a privately designated, currently active System Operator may invite/resend/cancel or activate/deactivate administrators. Other active administrators may view a narrow paged account list; list email visibility is not approved, so no email is returned. All activated accounts remain trusted administrators with existing permissions; no Treasurer/Leader/Pastor/Secretary roles or MFA changes are introduced. The local `/admin/users` feature, service-only Edge boundary and forward migration `20261115000900_user_management.sql` implement this policy locally. Provider request success, invitation acceptance and explicit activation are separate. Self-deactivation remains blocked pending a separate decision. Deactivation denies subsequent protected database requests but does not revoke provider sessions; cancellation blocks application acceptance/activation, not already emailed provider links. Historical proposals and priority-only notices below are superseded for this scope. Nothing is deployed or remotely applied; production remains HOLD. See [implementation, bootstrap, limitations and staging handoff](reports/USER_MANAGEMENT_IMPLEMENTATION.md).

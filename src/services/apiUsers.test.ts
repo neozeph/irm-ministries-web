@@ -26,8 +26,8 @@ it("does not report success for transport failures or an unexpected outcome", as
   vi.mocked(getSupabase().functions.invoke).mockResolvedValue({ data: { status: "pending" }, error: null } as never);
   await expect(usersRepository.command({ id: "test", command: "activate" })).rejects.toThrow(/could not be confirmed/);
 });
-it("confirmation does not grant activation and rejects a failed acceptance RPC", async () => {
+it("confirmation rejects incomplete setup and failed acceptance RPCs", async () => {
   vi.mocked(getSupabase().rpc).mockResolvedValueOnce({ data: false, error: null } as never).mockResolvedValueOnce({ data: null, error: {} } as never);
-  await expect(confirmAdminInvitation()).resolves.toBeUndefined();
-  await expect(confirmAdminInvitation()).rejects.toThrow(/not activated/);
+  await expect(confirmAdminInvitation()).rejects.toThrow(/not confirmed/);
+  await expect(confirmAdminInvitation()).rejects.toThrow(/not confirmed/);
 });
