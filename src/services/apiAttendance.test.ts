@@ -115,3 +115,11 @@ it("loads the requested period page with confirmed aggregate counts and no direc
  expect(getSupabase().rpc).toHaveBeenCalledWith("list_service_period_page",{p_from:"2026-11-01",p_to:"2026-11-30",p_page:2,p_size:10});
  expect(getSupabase().from).not.toHaveBeenCalled();
 });
+
+it("deletes only through the guarded service RPC and requires confirmation", async () => {
+  vi.mocked(getSupabase().rpc).mockResolvedValueOnce({ data: true, error: null } as never);
+  await repository.deleteService(service.id);
+  expect(getSupabase().rpc).toHaveBeenCalledWith("delete_service", { p_service_id: service.id });
+  vi.mocked(getSupabase().rpc).mockResolvedValueOnce({ data: null, error: { message: "offline" } } as never);
+  await expect(repository.deleteService(service.id)).rejects.toThrow(/could not be confirmed/);
+});

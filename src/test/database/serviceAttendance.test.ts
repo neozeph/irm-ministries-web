@@ -16,6 +16,8 @@ it("preserves members/accounts and enforces service attendance RLS, uniqueness a
       "20261110000200_password_only_admin",
       "20261111000100_member_management",
       "20261111000200_service_attendance",
+      "20261111000300_giving_records",
+      "20261129002500_delete_service",
     ])
       await db.exec(
         readFileSync(`supabase/migrations/${migration}.sql`, "utf8"),
@@ -24,6 +26,7 @@ it("preserves members/accounts and enforces service attendance RLS, uniqueness a
       `insert into auth.users values('${admin}'),('${other}');select set_config('app.audit_reason','Test approval',false);insert into public.profiles(auth_user_id,display_name,is_active) values('${admin}','Test Admin',true);insert into public.members(id,full_name,category_code)values('${member}','Test Member','YWAP');set role anon;`,
     );
     await expect(db.exec("select * from public.services")).rejects.toThrow();
+    await expect(db.exec("select public.delete_service('" + admin + "')")).rejects.toThrow();
     await expect(
       db.exec("select * from public.service_attendance"),
     ).rejects.toThrow();
@@ -89,9 +92,22 @@ it("preserves members/accounts and enforces service attendance RLS, uniqueness a
     await expect(
       db.exec("delete from public.service_attendance"),
     ).rejects.toThrow();
+    await db.exec("reset role;insert into public.giving_records(id,service_id,giving_date,giving_type,amount) values('44444444-4444-4444-8444-444444444444','" + admin + "','2026-11-11','Offering',100);set role authenticated");
+    await expect(db.exec("select public.delete_service('" + admin + "')")).rejects.toThrow(/giving records/);
+    expect((await db.query("select * from public.service_attendance")).rows).toHaveLength(1);
+    await db.exec("reset role;delete from public.giving_records;set role authenticated");
+    await db.exec("select public.delete_service('" + admin + "')");
+    expect((await db.query("select id from public.services")).rows).toEqual([{ id: other }]);
+    expect((await db.query("select * from public.service_attendance")).rows).toHaveLength(0);
+    expect((await db.query("select id from public.members")).rows).toEqual([{ id: member }]);
+    await expect(db.exec("select public.delete_service('" + admin + "')")).rejects.toThrow(/unavailable/);
+    await db.exec("reset role");
+    expect((await db.query("select action from public.audit_logs where action='service.deleted'")).rows).toEqual([{action:'service.deleted'}]);
     await db.exec(
       `reset role;update public.profiles set is_active=false;set role authenticated;`,
     );
+    await expect(db.exec("select public.delete_service('" + other + "')")).rejects.toThrow(/Administrator access/);
+
     expect((await db.query("select * from public.services")).rows).toHaveLength(
       0,
     );

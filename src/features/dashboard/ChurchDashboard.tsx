@@ -46,15 +46,12 @@ export function ChurchDashboard({
   const giving = d.givingComparison;
   const tone = (change: number | null | undefined) => change == null || change === 0 ? "neutral" : change > 0 ? "positive" : "negative";
   const attendanceHint = attendance
-    ? attendance.date === null ? "No completed Sunday services"
-      : attendance.current === null ? "Attendance records are missing for this Sunday"
-      : attendance.previous === null ? "Attendance records are missing for the previous Sunday"
+    ? attendance.current == null || attendance.previous == null || attendance.change == null ? null
       : attendance.change === 0 ? "Same as previous Sunday"
       : `${Math.abs(attendance.change!)} ${attendance.change! > 0 ? "more" : "fewer"} than previous Sunday`
     : null;
   const givingHint = giving
-    ? giving.current === null ? "No giving recorded this month to date"
-      : giving.previous === null ? "No giving recorded for the comparison period"
+    ? giving.current == null || giving.previous == null || giving.change == null ? null
       : giving.change === 0 ? "Same as the comparison period"
       : `${formatMoney(Math.round(Math.abs(giving.change!) * 100))} ${giving.change! > 0 ? "more" : "less"} than the comparison period`
     : null;
@@ -97,15 +94,8 @@ export function ChurchDashboard({
           {
             label: "Sunday Attendance",
             value: attendance ? attendance.current ?? "—" : d.weekAttendance ?? "—",
-            hint: attendanceHint ?? (
-              d.latestSunday === null
-                ? "No completed Sunday services"
-                : d.latestSunday?.records === 0
-                  ? "No attendance recorded for this service"
-                  : d.attendanceChange === null
-                    ? "No previous service to compare"
-                    : d.attendanceChange === 0 ? "Same as previous service" : `${Math.abs(d.attendanceChange)} ${d.attendanceChange > 0 ? "more" : "fewer"} than previous service`),
-            period: attendance?.date && attendance.previousDate ? `${formatDemoDate(attendance.date)} vs ${formatDemoDate(attendance.previousDate)}` : undefined,
+            hint: attendance ? attendanceHint : d.latestSunday && d.latestSunday.records > 0 && d.attendanceChange != null
+              ? d.attendanceChange === 0 ? "Same as previous service" : `${Math.abs(d.attendanceChange)} ${d.attendanceChange > 0 ? "more" : "fewer"} than previous service` : null,
             href: "/admin/attendance", tone: attendance ? tone(attendance.change) : d.latestSunday && d.latestSunday.records > 0 && d.attendanceChange !== null ? d.attendanceChange > 0 ? "positive" : d.attendanceChange < 0 ? "negative" : "neutral" : "neutral",
           },
           {
@@ -117,25 +107,19 @@ export function ChurchDashboard({
           {
             label: "Total Giving This Month",
             value: giving ? giving.current === null ? "—" : formatCompactMoney(Math.round(giving.current * 100)) : formatCompactMoney(Math.round(d.monthGiving * 100)),
-            hint: givingHint ?? `${formatMoney(Math.round(d.lastMonthGiving * 100))} in the full previous month`,
-            period: giving ? `${formatDemoDate(giving.from)}–${formatDemoDate(giving.to)} vs ${formatDemoDate(giving.previousFrom)}–${formatDemoDate(giving.previousTo)}` : undefined,
+            hint: givingHint,
             href: "/admin/giving", tone: tone(giving?.change),
           },
-        ].map(({ label, value, hint, href, tone, period }) => (
+        ].map(({ label, value, hint, href, tone }) => (
           <div className="dashboard-stat" key={label}>
             <div>
               <dt><Link to={href}>{label}</Link></dt>
               <dd>{value}</dd>
-              <p className={`metric-trend metric-trend--${tone}`}>{hint}</p>
-              {period && <small className="metric-period">{period}</small>}
+              {hint && <p className={`metric-trend metric-trend--${tone}`}>{hint}</p>}
             </div>
           </div>
         ))}
       </dl>
-      {(attendance?.date || giving) && <details className="dashboard-comparison-periods"><summary>Comparison periods</summary>
-        {attendance?.date && attendance.previousDate && <p>Sunday attendance: {formatDemoDate(attendance.date)} vs {formatDemoDate(attendance.previousDate)}.</p>}
-        {giving && <p>Giving: {formatDemoDate(giving.from)}–{formatDemoDate(giving.to)} vs {formatDemoDate(giving.previousFrom)}–{formatDemoDate(giving.previousTo)}.</p>}
-      </details>}
 
       <div className="workspace-grid dashboard-detail-grid">
         <Panel title="Attendance Trend per Service">

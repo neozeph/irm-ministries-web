@@ -123,13 +123,16 @@ it("changes report period, displays fourth metric and builds data-based PDF sect
 });
 
 it.each([
- { latestSunday: null, weekAttendance: null, hint: "No completed Sunday services" },
- { latestSunday: {id:"s",date:"2026-11-08",time:"08:00",count:0,records:0}, weekAttendance:0, hint:"No attendance recorded for this service" }
-])("explains Sunday attendance state: $hint", async state => {
+ { latestSunday: null, weekAttendance: null, label: "no completed services", value: "—" },
+ { latestSunday: {id:"s",date:"2026-11-08",time:"08:00",count:0,records:0}, weekAttendance:0, label:"service without attendance records", value:"0" }
+])("hides unavailable attendance comparisons: $label", async ({label: _label, value, ...state}) => {
  const repo: AnalyticsRepository={dashboard:async()=>({...data,...state,attendanceTrend:[]}), report:vi.fn()};
  render(<MemoryRouter><ChurchDashboard repository={repo} /></MemoryRouter>);
- expect(await screen.findByText(state.hint)).toBeInTheDocument();
- expect(screen.getByRole("heading",{name:"No Services Held Yet"})).toBeInTheDocument();
+ await screen.findByRole("heading", {name: church.church_name});
+ const metric = screen.getByRole("link", {name:"Sunday Attendance"}).closest(".dashboard-stat")!;
+ expect(metric.querySelector("dd")).toHaveTextContent(value);
+ expect(metric.querySelector(".metric-trend")).toBeNull();
+ expect(await screen.findByRole("heading",{name:"No Services Held Yet"})).toBeInTheDocument();
 });
 it("renders ten recent member links through the shared avatar", async()=>{
  const recentMembers=Array.from({length:10},(_,i)=>({...data.recentMembers[0],id:String(i),name:"Member "+i}));

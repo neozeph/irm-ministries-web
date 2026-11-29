@@ -1,9 +1,14 @@
 import { useEffect, useState } from "react";
 import { ArrowLeft } from "lucide-react";
-import { Link, useParams } from "react-router-dom";
+import { Link, useNavigate, useParams } from "react-router-dom";
 import { formatDemoDate } from "../../utils/formatters";
 import { formatServiceTime } from "./servicePresentation";
 import { WorkspacePage } from "../../components/workspace/WorkspacePage";
+import { Button } from "../../ui/Button";
+import { ConfirmationModal } from "../../ui/ConfirmationModal";
+import { useDeleteService } from "./useServices";
+import { useQueryClient } from "@tanstack/react-query";
+import { privateCacheEpoch } from "../../services/queryClient";
 import { Panel } from "../../ui/Panel";
 import { QueryState } from "../../ui/QueryState";
 import { supabaseAttendanceRepository } from "../../services/apiAttendance";
@@ -18,6 +23,18 @@ export function ServiceAttendancePage({ repository = supabaseAttendanceRepositor
 }
 
 function ServiceDetails({ serviceId, repository }: { serviceId: string; repository: AttendanceRepository }) {
+  const navigate = useNavigate();
+  const client = useQueryClient();
+  const deletion = useDeleteService(repository);
+  const [confirmDelete, setConfirmDelete] = useState(false);
+  const remove = async () => {
+    if (deletion.isPending) return;
+    const epoch = privateCacheEpoch(client);
+    try {
+      await deletion.mutateAsync(serviceId);
+      if (epoch === privateCacheEpoch(client)) navigate("/admin/attendance", { replace: true });
+    } catch { /* Keep the confirmation open with recovery instructions. */ }
+  };
   const [exportContainer, setExportContainer] = useState<HTMLDivElement | null>(null);
   const [search, setSearch] = useState(""), [term, setTerm] = useState(""), [group, setGroup] = useState("");
   useEffect(() => {
@@ -35,8 +52,19 @@ function ServiceDetails({ serviceId, repository }: { serviceId: string; reposito
       {service.data && <p className="service-datetime">{formatDemoDate(service.data.date)} <span aria-hidden="true">&middot;</span> {formatServiceTime(service.data.time)}</p>}
       <nav className="service-navigation" aria-label="Service navigation">
         <Link to="/admin/attendance" className="text-link service-back-link"><ArrowLeft size={18} aria-hidden="true" />Back to Services</Link>
-        <div ref={setExportContainer} />
+        <div className="service-actions">
+      {service.data && <Button variant="quiet" disabled={updates.saving.size > 0 || deletion.isPending} onClick={() => { deletion.reset(); setConfirmDelete(true); }}>Delete service</Button>}
+          <div ref={setExportContainer} />
+        </div>
       </nav>
+      {confirmDelete && service.data && <ConfirmationModal
+        title="Delete service?" confirmLabel="Delete service" busy={deletion.isPending}
+        error={deletion.error?.message}
+        onCancel={() => setConfirmDelete(false)} onConfirm={() => void remove()}
+      >
+        <p>Permanently delete the service on {formatDemoDate(service.data.date)} at {formatServiceTime(service.data.time)} and all its attendance records? This cannot be undone.</p>
+        <p>Members and other services will be kept. Services with giving records cannot be deleted.</p>
+      </ConfirmationModal>}
       <QueryState loading={service.isPending} error={service.isError ? "Service could not be loaded. Check your access and try again." : undefined} retry={retry} label="service attendance">
         {service.data ? (
           <section className="panel" aria-label="Member attendance">
@@ -54,7 +82,7 @@ function ServiceDetails({ serviceId, repository }: { serviceId: string; reposito
               onPage={next => setPosition({ key, page: next })}
               loading={roster.isPending} refreshing={roster.isFetching}
               error={roster.isError ? "Attendance could not be loaded. Refresh before marking members." : undefined} retry={retry}
-              exportContainer={exportContainer} saving={updates.saving} errors={updates.errors} onChange={updates.save}
+              exportContainer={exportContainer} saving={updates.saving} errors={updates.errors} onChange={async (id, present) => { if (!confirmDelete && !deletion.isPending) await updates.save(id, present); }}
               onExport={(format, allowed) => exportRecords("attendance", { serviceId, search, group }, format, allowed, {
                 title: "IRM Ministries - Cupang", subtitle: service.data!.date + " · " + service.data!.time,
                 filename: "irm-attendance-" + service.data!.date + "-" + service.data!.time.replace(":", ""),

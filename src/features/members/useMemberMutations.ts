@@ -51,7 +51,7 @@ export function useMemberMutations(
       if (!remember(member, context.epoch)) return;
       toast.success(
         connected
-          ? "Member saved to Supabase."
+          ? "Member saved to database"
           : "Demonstration member saved in memory.",
       );
     },

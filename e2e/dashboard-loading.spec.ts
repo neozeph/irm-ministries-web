@@ -47,9 +47,10 @@ test('017 dashboard summary remains usable while chart code is delayed', async (
 
 for (const [current, previous, change, hint, color] of [
   [800, 1000, -200, '₱200.00 less than the comparison period', 'rgb(161, 47, 47)'],
+  [0, 1000, -1000, '₱1,000.00 less than the comparison period', 'rgb(161, 47, 47)'],
   [1000, 1000, 0, 'Same as the comparison period', 'rgb(100, 100, 92)'],
-  [null, 1000, null, 'No giving recorded this month to date', 'rgb(100, 100, 92)'],
-  [1000, null, null, 'No giving recorded for the comparison period', 'rgb(100, 100, 92)'],
+  [null, 1000, null, null, 'rgb(100, 100, 92)'],
+  [1000, null, null, null, 'rgb(100, 100, 92)'],
 ] as const) {
   test(`017 giving comparison ${current}/${previous} at mobile width`, async ({ page, context, api }) => {
     expect(api.commands).toEqual([]);
@@ -64,10 +65,14 @@ for (const [current, previous, change, hint, color] of [
       recentMembers: [], attendanceTrend: [], givingTrend: [],
     }}));
     await page.goto('/admin');
-    await expect(page.getByText(hint, { exact: true })).toHaveCSS('color', color);
+    if (hint) await expect(page.getByText(hint, { exact: true })).toHaveCSS('color', color);
     const giving = page.locator('.dashboard-stat').filter({ has: page.getByText('Total Giving This Month', { exact: true }) });
     if (current === null) await expect(giving.locator('dd')).toHaveText('—');
-    await expect(giving).toContainText('Oct 24, 2026');
+    if (!hint) await expect(giving.locator('.metric-trend')).toHaveCount(0);
+    await expect(page.locator('.dashboard-stat').filter({ has: page.getByText('Sunday Attendance', { exact: true }) }).locator('.metric-trend')).toHaveCount(0);
+    await expect(giving.locator('.metric-period')).toHaveCount(0);
+    await expect(giving).not.toContainText('Oct 24, 2026');
+    expect(await giving.locator('dd').evaluate(el => parseFloat(getComputedStyle(el).fontSize))).toBeGreaterThanOrEqual(32);
     expect(await page.evaluate(() => document.documentElement.scrollWidth <= innerWidth)).toBe(true);
     await page.screenshot({ path: `test-results/dashboard-giving-${current}-${previous}.png`, fullPage: true });
   });

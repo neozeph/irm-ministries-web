@@ -16,7 +16,9 @@ for(const width of [390,1440])test('Spec 007 dashboard counts real SQL visitors 
  await page.reload();await expect(visitors(page)).toHaveText('1201');
  expect(reads).toEqual(['/rest/v1/rpc/church_dashboard']);
  await expect(page.locator('.dashboard-stat').filter({has:page.getByText('Members',{exact:true})}).locator('dd')).toHaveText('1204');
- await expect(page.getByText('No completed Sunday services',{exact:true})).toBeVisible();
+ const attendance=page.locator('.dashboard-stat').filter({has:page.getByText('Sunday Attendance',{exact:true})});
+ await expect(attendance.locator('dd')).toHaveText('—');
+ await expect(attendance.locator('.metric-trend')).toHaveCount(0);
 });
 
 test('Spec 007 failed dashboard request hides metrics and retries the real SQL summary',async({page,church})=>{

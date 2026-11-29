@@ -48,7 +48,7 @@ it("updates list/detail caches after a confirmed mutation and emits feedback", a
   await userEvent.click(screen.getByRole("button", { name: "Save" }));
   expect(await screen.findByText("Test Member")).toBeInTheDocument();
   expect(
-    await screen.findByText("Member saved to Supabase."),
+    await screen.findByText("Member saved to database"),
   ).toBeInTheDocument();
 });
 it("does not restore private cache or toast success when a pre-logout save completes", async () => {
@@ -95,7 +95,7 @@ it("does not restore private cache or toast success when a pre-logout save compl
     cache!.getQueryData(memberKeys.detail(repository, member.id)),
   ).toBeUndefined();
   expect(
-    screen.queryByText("Member saved to Supabase."),
+    screen.queryByText("Member saved to database"),
   ).not.toBeInTheDocument();
 });
 

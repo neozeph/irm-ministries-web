@@ -43,3 +43,23 @@ export function useCreateService(repository: AttendanceRepository) {
     },
   });
 }
+
+export function useDeleteService(repository: AttendanceRepository) {
+  const client = useQueryClient();
+  return useMutation({
+    mutationFn: (id: string) => repository.deleteService(id),
+    retry: false,
+    gcTime: 0,
+    onMutate: () => ({ epoch: privateCacheEpoch(client) }),
+    onSuccess: async (_result, id, context) => {
+      if (context.epoch !== privateCacheEpoch(client)) return;
+      await client.cancelQueries({ queryKey: attendanceKeys.root(repository) });
+      if (context.epoch !== privateCacheEpoch(client)) return;
+      client.removeQueries({ queryKey: attendanceKeys.records(repository, id) });
+      client.setQueryData(attendanceKeys.service(repository, id), null);
+      void client.invalidateQueries({ queryKey: attendanceKeys.services(repository) });
+      void client.invalidateQueries({ queryKey: ["church-analytics"] });
+      toast.success("Service deleted.");
+    },
+  });
+}

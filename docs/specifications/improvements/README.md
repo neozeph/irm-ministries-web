@@ -23,6 +23,7 @@ A spec records what a change must achieve and how we prove it works. Checkboxes 
 | [017](017-dashboard-comparisons.spec.md) | Comparable attendance/giving periods and independent chart loading | Verified locally; staging migration applied and checked; frontend/production pending |
 | [018](018-staging-auth-origin.spec.md) | Official staging email and authentication origin | Hosted settings verified; fresh email click-through pending |
 | [019](019-admin-username-login.spec.md) | Self-chosen administrator usernames and password visibility | Staging migration applied/checked; function/frontend and admin workflow acceptance pending |
+| [031](031-uncluttered-dashboard-metrics.spec.md) | Exact member-save toast and uncluttered larger dashboard values | Verified locally; frontend deployment pending |
 | [030](030-invitation-activation-toasts.spec.md) | Invitation setup activates access; toast feedback | Staging migration applied and checked; frontend/email publication pending |
 | [029](029-staging-ui-deployment-check.spec.md) | Verify user-pushed staging UI and authentication entry points | Hosted public smoke checks passed; exact CI/SHA and authenticated acceptance pending |
 | [028](028-comfortable-tables-member-layout.spec.md) | Comfortable rows, mobile member details, group borders and sidebar spacing | Verified locally; hosted frontend deployment pending |
@@ -36,3 +37,7 @@ A spec records what a change must achieve and how we prove it works. Checkboxes 
 | [020](020-compact-tables-accounts.spec.md) | Compact rows, direct account actions and three visible statuses | Verified locally; staging grouped-filter migration applied/checked; frontend release pending |
 
 Each implemented spec includes a short beginner explanation. All 15 specs in this improvement round have completed their local deliverables and remain uncommitted. Spec 014 records combined review and verification; Spec 015 contains the release/acceptance handoff. All five migrations are applied to staging and hosted read/API checks passed. Authenticated/large-data acceptance, full recovery readiness, production migrations, hosted CI and frontend deployment remain pending. Further work is added for a demonstrated issue or a new request.
+
+- [032 — Delete an entire service](032-delete-entire-service.spec.md)
+
+- [033 — Dashboard test expectations](033-dashboard-test-expectations.spec.md)
