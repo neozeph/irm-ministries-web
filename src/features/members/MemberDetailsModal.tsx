@@ -80,8 +80,9 @@ export function MemberDetailsModal({id,onClose,repository=supabaseMembersReposit
       {member ? <section className="member-profile" aria-label="Member profile">
         <div className="member-profile-top">
           <MemberAvatar member={member} />
-          <div><h3>{member.name}</h3><GroupTag group={member.category} /></div>
-          <StatusBadge value={member.status} />
+          <div className="member-profile-identity"><h3>{member.name}</h3>
+            <div className="member-profile-tags"><GroupTag group={member.category} /><StatusBadge value={member.status} /></div>
+          </div>
         </div>
         <dl className="profile-information">
           <div><dt>Contact Number</dt><dd>{formatMobile(member.contactNumber ?? "") || "Not provided"}</dd></div>
