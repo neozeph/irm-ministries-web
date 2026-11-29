@@ -2,7 +2,7 @@ export const accountStates = ["active", "inactive", "deactivated", "pending", "p
 export type AccountState = typeof accountStates[number];
 export interface AdminAccount {
   id: string;
-  display_name: string;
+  username: string | null;
   is_active: boolean;
   state: AccountState;
   invitation_id: string | null;
@@ -18,7 +18,6 @@ export interface AccountCommand {
   command: "invite" | "reissue" | "renew" | "resend" | "cancel" | "activate" | "deactivate";
   target?: string;
   revision?: string;
-  name?: string;
   email?: string;
   reason?: string;
 }

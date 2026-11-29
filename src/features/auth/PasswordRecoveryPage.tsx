@@ -29,11 +29,15 @@ export function PasswordRecoveryPage({ mode }: { mode: "request" | "reset" }) {
     register,
     handleSubmit,
     getValues,
+    watch,
     reset,
     formState: { errors, isSubmitting },
   } = useForm<Fields>({
     defaultValues: { email: "", password: "", confirmation: "" },
   });
+  const [password, confirmation] = watch(["password", "confirmation"]);
+  const comparing = confirmation.length > 0;
+  const passwordsMatch = password === confirmation;
 
   useEffect(() => {
     if (mode !== "reset") return;
@@ -196,6 +200,7 @@ export function PasswordRecoveryPage({ mode }: { mode: "request" | "reset" }) {
                     required
                     minLength={12}
                     {...register("password", {
+                      deps: ["confirmation"],
                       required: "Password is required.",
                       minLength: {
                         value: 12,
@@ -207,6 +212,7 @@ export function PasswordRecoveryPage({ mode }: { mode: "request" | "reset" }) {
                   />
                   <TextField
                     label="Confirm password"
+                    aria-describedby="recovery-password-match"
                     type="password"
                     autoComplete="new-password"
                     required
@@ -219,6 +225,10 @@ export function PasswordRecoveryPage({ mode }: { mode: "request" | "reset" }) {
                     error={errors.confirmation?.message}
                     disabled={isSubmitting}
                   />
+                  <p id="recovery-password-match" role="status" aria-live="polite"
+                    className={`password-match-status${comparing ? passwordsMatch ? " is-match" : " is-mismatch" : ""}`}>
+                    {comparing ? passwordsMatch ? "Passwords match." : "Passwords don’t match." : "Re-enter your new password to confirm it."}
+                  </p>
                 </>
               )}
               <Button type="submit" fullWidth loading={isSubmitting}>

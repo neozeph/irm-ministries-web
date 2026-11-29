@@ -2,15 +2,18 @@ import { NavLink } from "react-router-dom";
 import { PanelLeftClose, PanelLeftOpen } from "lucide-react";
 import { navigationGroups } from "./navigation";
 import { SidebarAccount } from "./SidebarAccount";
+import type { ReactNode } from "react";
 
 export function AdminSidebar({
   collapsed = false,
   onToggle,
   onNavigate,
+  headerAction,
 }: {
   collapsed?: boolean;
   onToggle?: () => void;
   onNavigate?: () => void;
+  headerAction?: ReactNode;
 }) {
   return (
     <>
@@ -23,6 +26,7 @@ export function AdminSidebar({
         />
         <span className={collapsed ? "sr-only" : "sidebar-brand-title"}>IRM Cupang</span>
         </span>
+        {headerAction}
         {onToggle && (
           <button
             type="button"

@@ -5,9 +5,9 @@ vi.mock("./supabase", () => {
   const client = { rpc: vi.fn(), functions: { invoke: vi.fn() } };
   return { getSupabase: () => client };
 });
-const row = { id: "test-id", display_name: "Test Person", is_active: true, state: "active", invitation_id: null, invitation_revision: null, last_operation: null, created_at: "2026-11-15", updated_at: "revision" };
+const row = { id: "test-id", username: "Test Person", is_active: true, state: "active", invitation_id: null, invitation_revision: null, last_operation: null, created_at: "2026-11-15", updated_at: "revision" };
 it("requests bounded server pages and strips unexpected provider fields from cached rows", async () => {
-  vi.mocked(getSupabase().rpc).mockResolvedValue({ data: { rows: [{ ...row, email: "private@example.test", access_token: "fictional" }], total: 1, page: 1, operator: false }, error: null } as never);
+  vi.mocked(getSupabase().rpc).mockResolvedValue({ data: { rows: [{ ...row, display_name: "Legacy name must not enter cache", email: "private@example.test", access_token: "fictional" }], total: 1, page: 1, operator: false }, error: null } as never);
   const result = await usersRepository.list({ search: "Test", status: "active", page: 1 });
   expect(result.rows).toEqual([row]);
   expect(getSupabase().rpc).toHaveBeenCalledWith("list_admin_accounts", { p_search: "Test", p_status: "active", p_page: 1, p_size: 10 });
@@ -18,7 +18,7 @@ it("fails closed on a missing schema or malformed server contract", async () => 
 });
 it("uses only the trusted function for management, never profile table writes", async () => {
   vi.mocked(getSupabase().functions.invoke).mockResolvedValue({ data: { status: "reconciliation" }, error: null } as never);
-  const c = { id: "test-operation", command: "invite" as const, name: "Test Person", email: "test@example.test" };
+  const c = { id: "test-operation", command: "invite" as const, email: "test@example.test" };
   expect(await usersRepository.command(c)).toBe("reconciliation");
   expect(getSupabase().functions.invoke).toHaveBeenCalledWith("user-management", { body: c });
 });

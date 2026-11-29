@@ -1,6 +1,6 @@
 # 020: Compact tables and three account statuses
 
-November 29, 2026. Local refinement requested by the user. No hosted account or schema changes performed.
+November 29, 2026. Refinement requested by the user. Migration 021 applied to staging on November 29; frontend deployment remains pending.
 
 ## Changes
 
@@ -24,3 +24,11 @@ Apply `supabase/migrations/20261129002100_account_status_groups.sql` before rele
 - Independent review found no important actionable issue in the filter mapping, activation constraints or touch-target sizing.
 
 Final browser evidence: the 109-scenario full run passed 107 scenarios; its only failures were two obsolete account-search assertions expecting `inactive` instead of `group:inactive`. After correcting those expectations, all 14 scenarios in account-search, responsive admin UX and compact-table suites passed. No application behavior changed to satisfy those two stale assertions. Final screenshots and row measurements cover 360/390/768/1440px account layouts and phone/desktop member/service/roster layouts. No hosted deployment has been performed.
+
+## Staging migration verification — November 29, 2026
+
+Applied only migration 20261129002100 to staging project afzxkbamwjmrvnhgfozs. SHA-256: 2496c6501972d2ff52460a5d3fe089422b9f7afcdb5003afa4c7c6a76453cdde. Migration history confirms installation; subsequent dry run reports up to date with no pending migrations.
+
+Read-only checks under the existing operator identity return 14 accounts: 5 Active, 0 Invited and 9 Inactive. Every returned state matches its group; the legacy inactive filter still returns its one raw inactive record. Anonymous execution remains denied and authenticated execution remains granted.
+
+Preflight/postflight counts match: 2 members, 1 service, 2 attendance records, 1 giving record, 91 audit rows, 11 profiles, 13 Auth users, 1 operator, 11 invitations and 32 operations. No account or permission changes. Production and frontend deployment were not part of this migration.

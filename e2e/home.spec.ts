@@ -11,6 +11,12 @@ for (const width of [320, 390, 1440]) test(`homepage welcome and responsive navi
   const subtext = page.getByText('To God be the Glory', { exact: true });
   await expect(welcome).toBeVisible();
   await expect(subtext).toBeVisible();
+  expect(await page.locator('.hero-image-overlay').evaluate(el => getComputedStyle(el).backgroundImage)).toBe('none');
+  const learnMore = page.getByRole('link', { name: 'Learn more', exact: true });
+  await expect(learnMore).toHaveAttribute('href', '#foundation');
+  const headerBrand = await page.getByRole('link', { name: 'IRM Cupang home', exact: true }).boundingBox();
+  expect(headerBrand!.x).toBeGreaterThanOrEqual(24);
+  expect(headerBrand!.x).toBeLessThanOrEqual(64);
   expect((await subtext.boundingBox())!.y).toBeGreaterThanOrEqual((await welcome.boundingBox())!.y + (await welcome.boundingBox())!.height);
   await expect(page.getByRole('heading', { name: 'Welcome to IRM Cupang!', exact: true })).toBeVisible();
   await expect(page.getByText('To God be the Glory', { exact: true })).toBeVisible();
@@ -38,6 +44,9 @@ for (const width of [320, 390, 1440]) test(`homepage welcome and responsive navi
   expect(boxes[0].y).toBe(boxes[1].y);
   expect(await page.evaluate(() => document.documentElement.scrollWidth <= innerWidth)).toBe(true);
   await page.locator('#foundation').screenshot({ path: `test-results/home-values-${width}.png` });
+  await learnMore.click();
+  await expect(page).toHaveURL(/#foundation$/);
+  await expect(page.locator('#foundation')).toBeFocused();
 });
 
 test('private routes request no indexing and public navigation restores metadata',async({page,api})=>{

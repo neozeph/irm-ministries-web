@@ -43,6 +43,21 @@ function mount(mode: "request" | "reset") {
     </MemoryRouter>,
   );
 }
+it("updates matching feedback when either password changes without submitting", async () => {
+  mount("reset");
+  const password = await screen.findByLabelText("New password");
+  const confirmation = screen.getByLabelText("Confirm password");
+  await userEvent.type(password, "FictionalOnly123!");
+  expect(screen.queryByText("Passwords don’t match.")).not.toBeInTheDocument();
+  await userEvent.type(confirmation, "Different123!");
+  expect(screen.getByText("Passwords don’t match.")).toBeVisible();
+  await userEvent.clear(confirmation);
+  await userEvent.type(confirmation, "FictionalOnly123!");
+  expect(screen.getByText("Passwords match.")).toBeVisible();
+  await userEvent.type(password, "x");
+  expect(screen.getByText("Passwords don’t match.")).toBeVisible();
+  expect(auth.updateUser).not.toHaveBeenCalled();
+});
 it("independently reveals reset passwords without changing or submitting them", async () => {
   mount("reset");
   const password = await screen.findByLabelText("New password");

@@ -37,12 +37,15 @@ export function WorkspacePage({
       {actions}
       {action && (
         <Button
+          className="workspace-primary-action"
+          aria-label={action}
+          title={action}
           disabled={!onAction || actionDisabled}
           onClick={onAction}
           aria-describedby={!connected || notice ? noticeId : undefined}
         >
           <Plus size={15} aria-hidden="true" />
-          {action}
+          <span className="action-label">{action}</span>
         </Button>
       )}
     </div>

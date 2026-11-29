@@ -13,6 +13,7 @@ it('filters visible account groups before pagination while retaining legacy stat
     for(const f of readdirSync('supabase/migrations').filter(f=>f.endsWith('.sql')).sort()) await db.exec(readFileSync('supabase/migrations/'+f,'utf8'));
     await db.exec(`insert into auth.users values('${a}'),('${b}');select set_config('app.audit_reason','Disposable status group test',false);
       insert into public.profiles(auth_user_id,display_name,is_active)values('${a}','Test Active',true),('${b}','Test Inactive',false);
+      insert into private.admin_usernames(auth_user_id,username)values('${a}','chosen.admin');
       insert into private.system_operator(auth_user_id)values('${a}');
       insert into private.admin_invitations(id,display_name,email,state,expires_at)
         select gen_random_uuid(),'Test '||state,state||'@example.test',state,now()+interval '1 day' from unnest(array['pending','provider_accepted','failed','cancelled','reconciliation'])state;
@@ -23,6 +24,10 @@ it('filters visible account groups before pagination while retaining legacy stat
     expect((await list('group:inactive',1,2)).total).toBe(5);
     expect((await list('group:inactive',3,2)).rows).toHaveLength(1);
     expect((await list('inactive')).total).toBe(1);
+    const unnamed=(await db.query<{d:{rows:Record<string,unknown>[]}}>(`select public.list_admin_accounts('', 'inactive', 1, 10) d`)).rows[0].d.rows[0];
+    expect(unnamed.username).toBeNull();expect(unnamed.display_name).toMatch(/^Username not set/);expect(JSON.stringify(unnamed)).not.toContain('Test Inactive');
     expect((await list('active')).total).toBe(1);
+    const named=(await db.query<{d:{total:number;rows:{username:string | null}[]}}>('select public.list_admin_accounts($1,$2,$3,$4) d',['chosen.admin','',1,10])).rows[0].d;
+    expect(named.total).toBe(1);expect(named.rows[0].username).toBe('chosen.admin');
   } finally { await db.close(); }
 },30000);

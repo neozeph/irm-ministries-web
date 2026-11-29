@@ -2,7 +2,8 @@ import { useEffect, useRef, useState } from "react";
 import { Outlet, useLocation } from "react-router-dom";
 import { AdminSidebar } from "./admin/AdminSidebar";
 import { MobileExportTarget } from "../ui/MobileExportAction";
-import { Menu, Download, ChevronDown } from "lucide-react";
+import { MobilePageHeaderTarget } from "../ui/MobilePageHeader";
+import { Menu, Download } from "lucide-react";
 import { AdminDrawer } from "./admin/AdminDrawer";
 import { WorkspaceContext } from "./admin/WorkspaceContext";
 
@@ -12,6 +13,7 @@ export function AdminLayout() {
     () => window.matchMedia(compactQuery).matches,
   );
   const [exportTarget,setExportTarget] = useState<HTMLDivElement|null>(null);
+  const [headerTarget, setHeaderTarget] = useState<HTMLDivElement | null>(null);
   const [exportCount,setExportCount] = useState(0);
   const [exportOpen,setExportOpen] = useState(false);
   const [mobile,setMobile] = useState(()=>window.matchMedia("(max-width: 640px)").matches);
@@ -86,17 +88,20 @@ export function AdminLayout() {
               >
                 <Menu size={21} aria-hidden="true" />
               </button>
+              <div className="mobile-page-header" ref={setHeaderTarget} />
               <div ref={exportDock} className="mobile-export-dock" hidden={!mobile||!exportCount}
                 onKeyDown={event=>{if(event.key==="Escape"&&exportOpen){event.preventDefault();setExportOpen(false);exportToggle.current?.focus();}}}>
-                {exportCount>1&&<button ref={exportToggle} className="btn secondary" aria-expanded={exportOpen} aria-controls="mobile-export-options" onClick={()=>setExportOpen(value=>!value)}><Download size={16} aria-hidden="true"/>Export<ChevronDown size={14} aria-hidden="true"/></button>}
+                {exportCount>1&&<button ref={exportToggle} className="btn secondary mobile-export-trigger" aria-label="Export" title="Export" aria-expanded={exportOpen} aria-controls="mobile-export-options" onClick={()=>setExportOpen(value=>!value)}><Download size={18} aria-hidden="true"/><span className="sr-only">Export</span></button>}
                 <div id="mobile-export-options" ref={setExportTarget} className={exportCount>1?"mobile-export-options":"mobile-export-single"} hidden={exportCount>1&&!exportOpen}/>
               </div>
               </div>
             )}
             <MobileExportTarget.Provider value={mobile&&compact?exportTarget:null}>
+            <MobilePageHeaderTarget.Provider value={compact ? headerTarget : null}>
             <WorkspaceContext.Provider value={true}>
               <Outlet />
             </WorkspaceContext.Provider>
+            </MobilePageHeaderTarget.Provider>
             </MobileExportTarget.Provider>
           </main>
           <footer className="admin-foot">

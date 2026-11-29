@@ -81,7 +81,7 @@ export function MemberForm({
       description={
         demo
           ? "Use fictional information only. Changes stay in memory."
-          : "Save member information to the connected directory."
+          : undefined
       }
       busy={pending}
       onClose={onCancel}

@@ -37,7 +37,7 @@ export function downloadBlob(blob: Blob, filename: string) {
 let font: Promise<string> | undefined;
 async function localFont() {
   if (!font)
-    font = fetch("/fonts/dm-sans-0.ttf")
+    font = fetch("/fonts/google-sans-flex-medium-pdf.ttf")
       .then((r) => {
         if (!r.ok) throw new Error("PDF font unavailable");
         return r.arrayBuffer();
@@ -63,9 +63,9 @@ export async function makePdf(sheet: ExportSheet, fontData?: string) {
     orientation: sheet.headers.length > 5 ? "landscape" : "portrait",
     compress: true,
   });
-  doc.addFileToVFS("DMSans.ttf", data);
-  doc.addFont("DMSans.ttf", "DMSans", "normal");
-  doc.setFont("DMSans");
+  doc.addFileToVFS("GoogleSansFlex.ttf", data);
+  doc.addFont("GoogleSansFlex.ttf", "GoogleSansFlex", "normal");
+  doc.setFont("GoogleSansFlex");
   const width = doc.internal.pageSize.getWidth(),
     height = doc.internal.pageSize.getHeight();
   let y = 20;

@@ -36,7 +36,7 @@ Deno.serve(createHandler({
   },
   begin(actor, c) {
     return rpc("begin_admin_command", { p_actor: actor, p_id: c.id, p_command: c.command, p_target: c.target ?? null, p_revision: c.revision ?? null,
-      p_name: c.name ?? null, p_email: c.email ?? null, p_reason: c.reason ?? null, p_lifetime_seconds: lifetime, p_cooldown_seconds: cooldown });
+      p_name: c.command === "invite" ? "Administrator" : null, p_email: c.email ?? null, p_reason: c.reason ?? null, p_lifetime_seconds: lifetime, p_cooldown_seconds: cooldown });
   },
   async invite(email) {
     const r = await fetch(`${url}/auth/v1/invite?redirect_to=${encodeURIComponent(redirect)}`, { method: "POST", headers: { apikey: key, Authorization: `Bearer ${key}`, "Content-Type": "application/json" }, body: JSON.stringify({ email }) });

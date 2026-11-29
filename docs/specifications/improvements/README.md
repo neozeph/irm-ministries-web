@@ -23,6 +23,13 @@ A spec records what a change must achieve and how we prove it works. Checkboxes 
 | [017](017-dashboard-comparisons.spec.md) | Comparable attendance/giving periods and independent chart loading | Verified locally; staging migration applied and checked; frontend/production pending |
 | [018](018-staging-auth-origin.spec.md) | Official staging email and authentication origin | Hosted settings verified; fresh email click-through pending |
 | [019](019-admin-username-login.spec.md) | Self-chosen administrator usernames and password visibility | Staging migration applied/checked; function/frontend and admin workflow acceptance pending |
-| [020](020-compact-tables-accounts.spec.md) | Compact rows, direct account actions and three visible statuses | Local verification; grouped-filter migration and frontend release pending |
+| [027](027-concise-workspace-copy.spec.md) | Concise workspace guidance and account messages | Verified locally; hosted frontend deployment pending |
+| [026](026-neutral-hero-login-brand.spec.md) | Uniform neutral hero, Learn more CTA and live login font fix | Verified locally; localhost server refreshed; hosted deployment pending |
+| [025](025-google-sans-typography.spec.md) | Google Sans Flex throughout with Medium-to-Black weights and old font cleanup | Local typography/export verification; frontend/email publication pending |
+| [024](024-mobile-workspace-account-help.spec.md) | Aligned mobile headers, square dashboard metrics and clearer account help | Local responsive verification; frontend deployment pending |
+| [023](023-dense-member-attendance-rows.spec.md) | Denser member/service/attendance rows and current requirements review | Local responsive verification; frontend deployment pending |
+| [022](022-email-only-invitations.spec.md) | Email-only invitations, username-only labels and live password matching | Staging migration/function applied and checked; frontend release pending |
+| [021](021-admin-usernames-cleanup.spec.md) | Username labels and staging administrator cleanup | Staging migration applied; other admins deactivated with history preserved; frontend wording pending |
+| [020](020-compact-tables-accounts.spec.md) | Compact rows, direct account actions and three visible statuses | Verified locally; staging grouped-filter migration applied/checked; frontend release pending |
 
 Each implemented spec includes a short beginner explanation. All 15 specs in this improvement round have completed their local deliverables and remain uncommitted. Spec 014 records combined review and verification; Spec 015 contains the release/acceptance handoff. All five migrations are applied to staging and hosted read/API checks passed. Authenticated/large-data acceptance, full recovery readiness, production migrations, hosted CI and frontend deployment remain pending. Further work is added for a demonstrated issue or a new request.

@@ -20,7 +20,7 @@ for(const width of [390,1440])test('Spec 009 complete multi-page member CSV rema
 });
 for(const format of ['CSV','PDF'] as const)test('Spec 009 sign-out stops later '+format+' pages and file work',async({page,church})=>{
  await church.seedDashboardVisitors();const offsets:number[]=[],downloads:string[]=[],fonts:string[]=[];
- page.on('request',request=>{if(request.url()===endpoint)offsets.push(request.postDataJSON().p_offset);if(request.resourceType()==='fetch'&&request.url().endsWith('/fonts/dm-sans-0.ttf'))fonts.push(request.url());});
+ page.on('request',request=>{if(request.url()===endpoint)offsets.push(request.postDataJSON().p_offset);if(request.resourceType()==='fetch'&&request.url().endsWith('/fonts/google-sans-flex-medium-pdf.ttf'))fonts.push(request.url());});
  page.on('download',download=>downloads.push(download.suggestedFilename()));
  let release!:()=>void;const gate=new Promise<void>(resolve=>{release=resolve;});
  await page.route(endpoint,async route=>{await gate;await route.fallback();});

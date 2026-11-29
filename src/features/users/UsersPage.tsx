@@ -16,17 +16,17 @@ import { useUsers } from "./useUsers";
 import { accountStatus, visibleAccountStatuses } from "./accountPresentation";
 import { ChooseUsername } from "../auth/ChooseUsername";
 
-function InviteForm({ busy, onSubmit }: { busy: boolean; onSubmit: (name: string, email: string) => Promise<void> }) {
-  const { register, handleSubmit, formState: { errors } } = useForm<{ name: string; email: string }>();
-  return <form noValidate onSubmit={handleSubmit(v => onSubmit(v.name.trim(), v.email.trim().toLowerCase()))}>
+function InviteForm({ busy, onSubmit }: { busy: boolean; onSubmit: (email: string) => Promise<void> }) {
+  const { register, handleSubmit, formState: { errors } } = useForm<{ email: string }>();
+  return <form noValidate onSubmit={handleSubmit(v => onSubmit(v.email.trim().toLowerCase()))}>
     <fieldset disabled={busy} className="settings-form">
-      <TextField label="Display name" {...register("name", { validate: v => v.trim().length >= 2 || "Enter at least two characters.", maxLength: { value: 100, message: "Use up to 100 characters." } })} error={errors.name?.message}/>
       <TextField label="Invitation email" type="email" {...register("email", { required: "Enter the invitation email.", maxLength: 254, pattern: { value: /^[^\s@]+@[^\s@]+\.[^\s@]+$/, message: "Enter a valid email." } })} error={errors.email?.message}/>
-      <p className="field-hint">The invitation does not activate an account. Confirm acceptance before a separate activation.</p>
+      <p className="field-hint">Recipients must accept before activation. Active admins have full access.</p>
       <Button type="submit" loading={busy}>Send invitation</Button>
     </fieldset>
   </form>;
 }
+const accountLabel = (a: AdminAccount) => a.username ?? `Username not set · ${a.id.slice(0, 8)}`;
 const label = (s: string) => s.replace(/_/g, " ");
 export function UsersPage({ repository = usersRepository }: { repository?: UsersRepository }) {
   const [search, setSearch] = useState(""), [status, setStatus] = useState(""), [page, setPage] = useState(1);
@@ -48,27 +48,26 @@ export function UsersPage({ repository = usersRepository }: { repository?: Users
     try {
       const outcome = await command({ ...c, id: crypto.randomUUID() });
       if (!outcome) return;
-      setMessage(outcome === "succeeded" ? "Account operation confirmed. Invitation requests do not confirm email delivery." : outcome === "failed" ? "Provider rejected the operation. Reload before trying again." : "Reconciliation required. Do not repeat this request; ask the System Operator to inspect its recorded outcome.");
+      setMessage(outcome === "succeeded" ? (["invite", "resend", "renew", "reissue"].includes(c.command) ? "Invitation requested. Ask the recipient to check their inbox." : "Changes saved.") : outcome === "failed" ? "Request failed. Reload accounts before trying again." : "Do not repeat this request. Ask the System Operator to review it.");
       setInvite(false); setSelected(undefined); setReason("");
-    } catch { setError("Operation could not be confirmed or was denied. Reload accounts and check the current state before retrying."); }
+    } catch { setError("Unable to confirm this change. Reload accounts before trying again."); }
   }
   function select(account: AdminAccount, action: AccountCommand["command"]) { setSelected({ account, action }); setReason(""); setError(""); }
   return <WorkspacePage connected title="User Management" description="Trusted administrator accounts."
     action="Invite administrator" onAction={() => { setInvite(true); setError(""); }} actionDisabled={!operator || query.isFetching || busy}>
-    <p className="field-hint">Only the System Operator can manage accounts. All active accounts have full existing administrator access. Email addresses are not shown in the account list.</p>
     {message && <p role="status">{message}</p>}
     {error && !invite && !selected && <p role="alert">{error}</p>}
-    <Panel title="Administrator accounts" className="users-panel">
+    <Panel title="Administrator accounts" className="users-panel" description={query.data?.operator === false ? "Only the System Operator can manage accounts." : undefined}>
       <TableToolbar label="Account filters">
-        <TextField label="Search display name" maxLength={100} value={search} onChange={e => setSearch(e.target.value)}/>
+        <TextField label="Search administrators" maxLength={100} value={search} onChange={e => setSearch(e.target.value)}/>
         <SelectField label="Account status" value={status} onChange={e => { setStatus(e.target.value); setPage(1); }}>
           <option value="">All statuses</option>{visibleAccountStatuses.map(s => <option key={s} value={s.toLowerCase()}>{s}</option>)}
         </SelectField>
       </TableToolbar>
-      {query.isPending ? <p role="status">Loading administrator accounts…</p> : query.isError ? <div role="alert">Administrator accounts unavailable. Refresh the page to reload accounts.</div> : !query.data?.rows.length ? <p>No matching administrator accounts.</p> : <>
-        <DataTable label="Administrator accounts" headers={["Display name", "Status", "Created", "Updated", "Actions"]}>
+      {query.isPending ? <p role="status">Loading administrator accounts…</p> : query.isError ? <div role="alert">Accounts unavailable. Refresh to try again.</div> : !query.data?.rows.length ? <p>No matching administrator accounts.</p> : <>
+        <DataTable label="Administrator accounts" headers={["Username", "Status", "Created", "Updated", "Actions"]}>
           {query.data.rows.map(a => <tr key={a.id}>
-            <th scope="row" title={a.display_name}>{a.display_name}</th><td><span className={`demo-status status-${accountStatus(a) === "Active" ? "success" : accountStatus(a) === "Invited" ? "warning" : "neutral"}`}>{accountStatus(a)}</span></td><td>{a.created_at.slice(0, 10)}</td><td>{a.updated_at.slice(0, 10)}</td>
+            <th scope="row" title={accountLabel(a)}>{accountLabel(a)}</th><td><span className={`demo-status status-${accountStatus(a) === "Active" ? "success" : accountStatus(a) === "Invited" ? "warning" : "neutral"}`}>{accountStatus(a)}</span></td><td>{a.created_at.slice(0, 10)}</td><td>{a.updated_at.slice(0, 10)}</td>
             <td><div className="member-form-actions account-actions">
               {a.is_active ? <Button variant="quiet" disabled={!operator || busy} onClick={() => select(a, "deactivate")}>Deactivate</Button> :
                 ["accepted", "deactivated"].includes(a.state) && <Button variant="quiet" disabled={!operator || busy} onClick={() => select(a, "activate")}>Activate</Button>}
@@ -80,7 +79,7 @@ export function UsersPage({ repository = usersRepository }: { repository?: Users
                 <Button variant="quiet" disabled={!operator || busy} onClick={() => select(a, "reissue")}>Reissue invitation</Button>}
               {a.invitation_id && a.invitation_revision && a.state === "expired" &&
                 <Button variant="quiet" disabled={!operator || busy || ["pending", "reconciliation"].includes(a.last_operation ?? "")} onClick={() => select(a, "renew")}>Renew invitation</Button>}
-              {(a.state === "reconciliation" || a.last_operation === "reconciliation") && <small className="field-hint">Contact the System Operator to review the previous request.</small>}
+              {(a.state === "reconciliation" || a.last_operation === "reconciliation") && <small className="field-hint">Ask the System Operator to review this request.</small>}
               {!operator && <span className="sr-only">Operator only</span>}
             </div></td>
           </tr>)}
@@ -88,20 +87,29 @@ export function UsersPage({ repository = usersRepository }: { repository?: Users
         <Pagination page={query.data.page} total={query.data.total} pageSize={10} onPage={setPage} busy={query.isFetching || busy} label="Administrator accounts"/>
       </>}
     </Panel>
-    <Panel title="Account help" className="mt-6"
-      action={<Link className={buttonClasses("secondary")} to="/admin/forgot-password">Password recovery</Link>}>
+    <Panel title="Account help" className="mt-6 account-help">
+      <div className="account-help-row">
+      <div><h3>Your username</h3><p>Sign in with your username or email.</p></div>
       <ChooseUsername/>
-      <ol className="account-workflow"><li>The System Operator sends an invitation using a name and email address.</li><li>The recipient opens the email and sets a password of at least 12 characters.</li><li>Once acceptance is confirmed, the System Operator selects Activate.</li><li>The administrator can now sign in. Every active administrator has full workspace access.</li></ol><p>Members are church records. Adding a member does not create a login.</p><p>Use Resend for a pending invitation, Renew for an expired invitation, or Reissue after a confirmed email provider rejection. An invitation request does not confirm email delivery.</p><p>Reset your password by email.</p>
+      </div>
+      <div className="account-help-row">
+        <div><h3>Forgot your password?</h3><p>Send a reset link to your email.</p></div>
+        <Link className={buttonClasses("secondary", false, "account-recovery-action")} to="/admin/forgot-password">Password recovery</Link>
+      </div>
+      <details className="account-access-guide"><summary>How administrator access works</summary>
+      <ol className="account-workflow"><li><strong>Invite administrator.</strong> Send an email invitation.</li><li><strong>Set up the account.</strong> Open the email, choose a username and set a password of at least 12 characters.</li><li><strong>Activate.</strong> After acceptance, the System Operator activates the account.</li><li><strong>Sign in.</strong> The administrator uses their username or email and password.</li></ol>
+      <p>Active admins have full access. Church members do not get logins.</p><p>Resend pending invitations, Renew expired ones, or Reissue after a confirmed delivery failure.</p>
+      </details>
     </Panel>
     {invite && <Modal open title="Invite administrator" busy={busy} onClose={() => setInvite(false)}>
-      {error && <p role="alert">{error}</p>}<InviteForm busy={busy} onSubmit={(name, email) => run({ command: "invite", name, email })}/>
+      {error && <p role="alert">{error}</p>}<InviteForm busy={busy} onSubmit={email => run({ command: "invite", email })}/>
     </Modal>}
     {selected && <Modal open title={`Confirm ${label(selected.action)}`} busy={busy} onClose={() => setSelected(undefined)}>
-      <p>{label(selected.action)}: {selected.account.display_name}?</p>
-      {selected.action === "deactivate" && <><p>New database requests will be denied. Existing provider sessions and downloaded data are not erased. Self-deactivation is blocked pending separate approval.</p><TextField label="Deactivation reason" value={reason} maxLength={500} onChange={e => setReason(e.target.value)}/></>}
-      {selected.action === "reissue" && <><p>Send a new attempt to the original recipient after a confirmed provider rejection. Previous attempts stay recorded. The new invitation expires after the configured invitation window and does not activate the account. Confirm the delivery issue is resolved first.</p><TextField label="Reissue reason" value={reason} maxLength={500} onChange={e => setReason(e.target.value)}/></>}
-      {selected.action === "renew" && <><p>Send a fresh invitation to the original recipient with a new expiry window. Renewal requires an expired invitation and its unconfirmed, inactive account. It does not activate the account. Confirm the recipient is ready to complete setup.</p><TextField label="Renewal reason" value={reason} maxLength={500} onChange={e => setReason(e.target.value)}/></>}
-      {selected.action === "cancel" && <p>This blocks application acceptance and activation; it does not revoke an already emailed provider link.</p>}
+      <p>{label(selected.action)}: {accountLabel(selected.account)}?</p>
+      {selected.action === "deactivate" && <><p>Blocks workspace access. Existing sessions and downloaded files are not erased.</p><TextField label="Deactivation reason" value={reason} maxLength={500} onChange={e => setReason(e.target.value)}/></>}
+      {selected.action === "reissue" && <><p>Retry delivery to the same recipient after fixing the email issue. They must accept before activation.</p><TextField label="Reissue reason" value={reason} maxLength={500} onChange={e => setReason(e.target.value)}/></>}
+      {selected.action === "renew" && <><p>Send a fresh invitation to the same recipient. They must accept before activation.</p><TextField label="Renewal reason" value={reason} maxLength={500} onChange={e => setReason(e.target.value)}/></>}
+      {selected.action === "cancel" && <p>Blocks setup and activation. Previously emailed links may still open.</p>}
       {error && <p role="alert">{error}</p>}
       <div className="member-form-actions"><Button variant="quiet" disabled={busy} onClick={() => setSelected(undefined)}>Back</Button>
         <Button loading={busy} disabled={!operator || (["deactivate", "reissue", "renew"].includes(selected.action) && reason.trim().length < 3)} onClick={() => {

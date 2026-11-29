@@ -15,6 +15,12 @@ function setup() {
   }));
   return { deps, send };
 }
+it("accepts an email-only invitation without inventing a client display name", async () => {
+  const { deps, send } = setup();
+  const invitation = { id, command: "invite", email: "test@example.test" };
+  expect((await send(invitation)).status).toBe(200);
+  expect(deps.begin).toHaveBeenCalledWith("verified-actor", invitation);
+});
 it('accepts an explicit renewal reason and uses only the reserved recipient',async()=>{
  const {deps,send}=setup();const renewal={id,command:'renew',target:id,revision:'2026-11-16T00:00:00Z',reason:'Recipient ready'};
  expect(await(await send(renewal)).json()).toEqual({status:'succeeded'});

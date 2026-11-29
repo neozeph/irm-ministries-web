@@ -1,4 +1,4 @@
-# Launch status — November 28, 2026
+# Launch status — November 29, 2026
 
 Current release checklist. Historical reports retain their original dates and are not the current status board. Production readiness is not yet established. No new hosted mutations were performed for this review.
 
@@ -12,9 +12,19 @@ Current release checklist. Historical reports retain their original dates and ar
 - Username/email login and self-chosen usernames are implemented (improvement 019). Migration 020 was applied and grant/preservation-checked on staging November 28. Deploy the public password-verifying `username-login` function and matching frontend before hosted username acceptance. No usernames were assigned or accounts changed by migration application.
 - November 28 access follow-up: the user explicitly requested making their supplied verified staging account the System Operator. Its existing profile was activated and the singleton operator designation transferred in one audited transaction. Postflight confirms the target is active and designated, exactly one operator remains, all 12 Auth users/10 profiles and business counts are preserved, and audit rows increased from 81 to 83 (activation and transfer). The previous account was preserved. Real owner sign-in and administrator workflow acceptance remain pending. Production is unchanged.
 
+November 29 account follow-up: migration 022 makes account labels prefer usernames. Only the owner's two exact email accounts remain active; three other admins were deactivated through audited commands at the owner's request. No accounts or historical records were deleted. Spec 021 records verification. Frontend wording deployment remains pending.
+
+November 29 form follow-up: improvement 022 removes display-name fields and fallbacks from administrator UI and adds live password-match feedback. Staging migration 023 and email-only invitation function are deployed and checked. Frontend deployment remains pending.
+
+November 29 density follow-up: improvement 023 further reduces member/service/roster rows while preserving phone tap targets. All 15 focused browser geometry/workflow checks and production build passed. Local frontend change only, pending deployment.
+
+November 29 mobile refinement: improvement 024 aligns page titles/actions with navigation, keeps drawer branding on one line, adds square paired phone dashboard cards and simplifies Account help. Complete local suites pass 467 unit/integration tests and all 116 browser scenarios, plus typechecking and production build. Responsive screenshots and geometry checked at 320/390/768px and desktop; frontend deployment remains pending.
+
+November 29 typography follow-up: improvement 025 switches the website and PDF font to Google Sans Flex, with Medium 500 minimum and Black 900 main titles, and removes old font assets. Current font-change verification: 30 focused unit tests and 28 browser scenarios passed, plus typechecking/build. Local email templates are updated; frontend and hosted email-template publication remain pending.
+
 ## Requirements still open before launch
 
-November 29 UI update: improvement 020 implements compact table rows, direct Activate/Deactivate buttons and three visible account statuses. All 463 unit/integration tests pass. Browser verification includes the full suite plus corrected search-filter/density reruns, documented in spec 020. Apply migration 021 (grouped account-list filtering) before releasing this frontend. Hosted account permissions and lifecycle states are unchanged by this local work.
+November 29 UI update: improvement 020 implements compact table rows, direct Activate/Deactivate buttons and three visible account statuses. All 463 unit/integration tests pass. Browser verification includes the full suite plus corrected search-filter/density reruns, documented in spec 020. Migration 021 (grouped account-list filtering) is applied and read-only verified on staging; no migrations remain pending there. Account records, permissions and lifecycle states are unchanged. Matching frontend deployment remains pending.
 
 | Priority | Requirement | Completion evidence | Owner |
 | --- | --- | --- | --- |

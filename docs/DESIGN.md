@@ -1,5 +1,9 @@
 # IRM Cupang design system
 
+## Current typography — November 29, 2026
+
+Google Sans Flex is the sole website type family, replacing Anton, DM Sans and serif treatments described in historical entries below. Main titles use Black 900, sections/panels Extra Bold 800, controls/emphasis 600–700 and body/supporting text Medium 500 minimum. Black means weight, not a color change. Local variable WOFF2 files use optical sizing and swap; PDF exports use the matching static Medium TTF. See [improvement 025](specifications/improvements/025-google-sans-typography.spec.md). Source changes are verified locally; frontend and email-template publication remain pending.
+
 Current scope — November 14, 2026: remove the public check-in page and its desktop/mobile/visit actions. Preserve the homepage identity, public section links and worship schedule. Administrator attendance and visitor-registration analytics remain. Earlier preview descriptions are historical. See [P1-03](reports/P1_03_CHECKIN_REMOVAL_USER_MANAGEMENT.md).
 
 ## Revision II ? pending production deployment
@@ -167,3 +171,8 @@ Reports uses light colored compact-value metrics, with two square columns on pho
 Weekly giving uses Monday-Sunday calendar weeks clipped to the selected Manila month, zero filled; values aggregate in minor units before returning chart values. Existing reporting RPCs remain unchanged; frontend enrichment reads existing administrator-only giving and attendance/member/service relationships in pages of 500. Attendance ranking deduplicates services and excludes future service dates consistently with the existing report. No schema or hosted changes were needed.
 
 Settings panels use equal grid rows at desktop and mobile widths. Local Edge checks with the real admin layout and fictional repositories passed at 1440/768/390/360px: 397px equal desktop pie panels, equal 459px trend panels, 173px/158px phone metric squares, active legend filtering and PHP tooltips, a scrolling 35-person table, equal Settings panel heights, and mobile export alignment on all supported export pages. Screenshots were visually inspected; no page errors or horizontal page overflow. No connected hosted session was exercised. Tests: 280 across 61 files pass; typecheck and production build pass.
+# Mobile workspace refinement — November 29, 2026
+
+Compact workspaces share one top row for the navigation button, page heading and relevant actions. Dashboard retains no visible page title. Phone Add/Export controls use 44px icon targets with accessible names; desktop controls and export menu options keep their text. Sidebar branding and the close button remain on one line.
+
+Phone dashboard metrics form a two-column square grid. Smaller text and a separate comparison-period disclosure preserve readability without clipping data. Account help uses separated username/recovery task rows with an emphasized recovery action and an expandable access guide. Existing usernames are shown instead of offering repeat setup. See [improvement 024](specifications/improvements/024-mobile-workspace-account-help.spec.md) for research and verification. Source implementation is local; frontend deployment remains pending.

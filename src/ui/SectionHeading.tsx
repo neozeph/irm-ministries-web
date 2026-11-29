@@ -17,8 +17,8 @@ export function SectionHeading({
     <Tag
       id={id}
       className={[
-        "landing-heading font-display font-normal leading-[1.15] tracking-normal",
-        Tag === "h1" ? "text-display" : "text-section",
+        "landing-heading font-sans leading-[1.15] tracking-normal",
+        Tag === "h1" ? "text-display font-black" : "text-section font-extrabold",
         tone === "light" ? "landing-heading-light" : "landing-heading-dark",
         className,
       ].join(" ")}

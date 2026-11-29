@@ -2,7 +2,7 @@ import { coreValues } from "../../content/publicContent";
 import { SectionHeading } from "../../ui/SectionHeading";
 
 export function MissionVisionSection() {
-  return <section id="foundation" aria-labelledby="foundation-heading" className="bg-background px-6 py-20 md:px-10 md:py-28">
+  return <section id="foundation" tabIndex={-1} aria-labelledby="foundation-heading" className="bg-background px-6 py-20 md:px-10 md:py-28">
     <div className="mx-auto max-w-7xl">
       <SectionHeading id="foundation-heading" className="max-w-2xl">Our Foundation</SectionHeading>
       <div className="mt-12 grid gap-10 border-t border-brand-primary/20 pt-10 md:grid-cols-[1.3fr_1fr] md:gap-20">

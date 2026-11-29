@@ -1,4 +1,5 @@
 import { useState } from "react";
+import { ArrowDown } from "lucide-react";
 
 export function HeroSection() {
   const [missing, setMissing] = useState(false);
@@ -6,7 +7,7 @@ export function HeroSection() {
     <section
       id="home"
       aria-labelledby="welcome-heading"
-      className="relative isolate flex min-h-[100svh] items-end justify-center overflow-hidden bg-brand-primary-dark px-6 pb-[clamp(4rem,12svh,8rem)] pt-32 text-center"
+      className="hero-section relative isolate flex min-h-[100svh] items-end justify-center overflow-hidden px-6 pb-[clamp(4rem,12svh,8rem)] pt-32 text-center"
     >
       {!missing && (
         <picture>
@@ -34,13 +35,16 @@ export function HeroSection() {
       <div className="hero-welcome w-full max-w-7xl">
         <h1
           id="welcome-heading"
-          className="hero-title font-editorial text-display font-normal leading-tight tracking-[-0.02em] text-brand-primary-foreground"
+          className="hero-title font-sans text-display font-black leading-tight tracking-[-0.02em] text-brand-primary-foreground"
         >
           Welcome to IRM Cupang!
         </h1>
         <p className="hero-title  text-lg text-brand-primary-foreground sm:text-3xl">
           To God be the Glory
         </p>
+        <a className="hero-learn-more" href="#foundation">
+          Learn more <ArrowDown size={20} aria-hidden="true" />
+        </a>
         {missing && (
           <p className="mt-6 text-sm text-background">
             Church photograph is currently unavailable.
