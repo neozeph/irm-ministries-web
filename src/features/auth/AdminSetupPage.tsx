@@ -160,7 +160,7 @@ export function AdminSetupPage() {
           <Notice live>
             <div className="setup-complete">
               <p>Password set.</p>
-              <p>Active administrator approval is still required.</p>
+              <p>Your administrator account is ready.</p>
               <Link to="/admin/login">Continue to sign in</Link>
             </div>
           </Notice>

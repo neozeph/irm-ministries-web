@@ -105,7 +105,7 @@ export function PasswordRecoveryPage({ mode }: { mode: "request" | "reset" }) {
             <Notice live>
               {mode === "request"
                 ? "If an account exists for that email, you’ll receive a reset link. Check your inbox and spam folder."
-                : "Your password has been updated. Administrator approval is still required to access the workspace."}
+                : "Your password has been updated. Your account access is unchanged."}
             </Notice>
             {mode === "request" || signedOut ? (
               <Link to="/admin/login">Back to sign in</Link>

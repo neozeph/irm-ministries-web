@@ -2,6 +2,14 @@
 
 Current release checklist. Historical reports retain their original dates and are not the current status board. Production readiness is not yet established. No new hosted mutations were performed for this review.
 
+## Current staging deployment — November 29
+
+The user pushed the frontend to staging. Read-only checks confirm the recent font, hero and member-layout styles are served; public/login/setup/reset routes return 200, private-route headers remain correct, and both login/account-management functions respond to staging-origin preflights. Fresh phone homepage/login renders have no page errors or horizontal overflow. This supersedes the historical frontend-pending notes below for the staged UI.
+
+Exact Vercel deployment SHA and GitHub CI result remain unverified: the GitHub CLI is unavailable and unauthenticated API access returned 404. This does not establish whether CI passed or failed. Local candidate HEAD was e51065c with a clean tree before documentation updates. Real owner sign-in, email click-through, authenticated workflows and production release gates remain open. See improvement 029.
+
+November 29 access-policy follow-up: the owner approved automatic activation after first verified invitation/password setup, with account management still restricted to the System Operator. Migration 024 is applied to staging and grant/count preservation checked. Toast feedback and revised setup/email copy are local and require publication. Existing inactive/deactivated accounts were not backfilled. See improvement 030.
+
 ## Completed evidence
 
 - Core scope exists: public church website, dashboard, members, fixed groups, service attendance, giving, reports/exports, settings and administrator management.

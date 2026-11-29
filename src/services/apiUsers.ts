@@ -7,7 +7,7 @@ const rpc = (name: Parameters<PendingRpc>[0], args?: Record<string, unknown>) =>
   (getSupabase().rpc as unknown as PendingRpc)(name, args);
 export async function confirmAdminInvitation() {
   const r = await rpc("confirm_admin_invitation");
-  if (r.error || typeof r.data !== "boolean") throw new Error("Invitation acceptance could not be confirmed. Reopen setup to retry; your account was not activated.");
+  if (r.error || r.data !== true) throw new Error("Account setup could not be confirmed. Reopen setup to retry; access was not confirmed.");
 }
 export async function chooseAdminUsername(username: string) {
   const client = getSupabase();

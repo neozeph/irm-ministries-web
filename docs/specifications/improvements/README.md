@@ -23,6 +23,8 @@ A spec records what a change must achieve and how we prove it works. Checkboxes 
 | [017](017-dashboard-comparisons.spec.md) | Comparable attendance/giving periods and independent chart loading | Verified locally; staging migration applied and checked; frontend/production pending |
 | [018](018-staging-auth-origin.spec.md) | Official staging email and authentication origin | Hosted settings verified; fresh email click-through pending |
 | [019](019-admin-username-login.spec.md) | Self-chosen administrator usernames and password visibility | Staging migration applied/checked; function/frontend and admin workflow acceptance pending |
+| [030](030-invitation-activation-toasts.spec.md) | Invitation setup activates access; toast feedback | Staging migration applied and checked; frontend/email publication pending |
+| [029](029-staging-ui-deployment-check.spec.md) | Verify user-pushed staging UI and authentication entry points | Hosted public smoke checks passed; exact CI/SHA and authenticated acceptance pending |
 | [028](028-comfortable-tables-member-layout.spec.md) | Comfortable rows, mobile member details, group borders and sidebar spacing | Verified locally; hosted frontend deployment pending |
 | [027](027-concise-workspace-copy.spec.md) | Concise workspace guidance and account messages | Verified locally; hosted frontend deployment pending |
 | [026](026-neutral-hero-login-brand.spec.md) | Uniform neutral hero, Learn more CTA and live login font fix | Verified locally; localhost server refreshed; hosted deployment pending |

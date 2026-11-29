@@ -35,7 +35,7 @@ test('username sign-in installs the session and keeps the password eye control',
   await expect(page).toHaveURL(/\/admin$/);
 });
 
-test('an invited admin chooses a username without gaining activation', async ({ page, context, api }) => {
+test('an invited admin chooses a username with active access after verified setup', async ({ page, context, api }) => {
   expect(api.commands).toEqual([]);
   await context.route('**/auth/v1/user', route => route.fulfill({ json: { id: api.userId, email: 'fixture@example.test', email_confirmed_at: '2026-11-28' } }));
   await context.route('**/rpc/confirm_admin_invitation', route => route.fulfill({ json: true }));
@@ -48,7 +48,7 @@ test('an invited admin chooses a username without gaining activation', async ({ 
   await page.getByLabel('Confirm password', { exact: true }).fill('FictionalOnly123!');
   await page.screenshot({ path: 'test-results/username-setup-mobile.png', fullPage: true });
   await page.getByRole('button', { name: 'Set password', exact: true }).click();
-  await expect(page.getByText('Active administrator approval is still required.')).toBeVisible();
+  await expect(page.getByText('Your administrator account is ready.')).toBeVisible();
   expect(chosen).toBe('ana.santos');
   expect(api.commands).toEqual([]);
 });

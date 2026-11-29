@@ -26,7 +26,7 @@ async function provision() {
 beforeEach(async () => {
   db = new PGlite();
   await db.exec(`create role anon;create role authenticated;create role service_role bypassrls;create schema auth;
-    create table auth.users(id uuid primary key,email text,invited_at timestamptz,email_confirmed_at timestamptz);
+    create table auth.users(id uuid primary key,email text,invited_at timestamptz,email_confirmed_at timestamptz,encrypted_password text default 'fictional-password-hash');
     create function auth.uid()returns uuid language sql as $$select nullif(current_setting('request.jwt.claim.sub',true),'')::uuid$$;
     create function auth.jwt()returns jsonb language sql as $$select '{}'::jsonb$$;grant usage on schema auth to authenticated;grant execute on all functions in schema auth to authenticated;`);
   for (const file of readdirSync("supabase/migrations").filter(f => f.endsWith(".sql")).sort()) await db.exec(readFileSync(`supabase/migrations/${file}`, "utf8"));
@@ -90,7 +90,7 @@ it.each(['succeeded', 'failed', 'reconciliation'])("preserves acceptance when a 
   await db.exec('reset role');
   expect((await db.query<{ state: string }>('select state from private.admin_invitations where id=$1', [invite])).rows[0].state).toBe('accepted');
   expect((await db.query<{ status: string }>('select status from private.admin_operations where id=$1', [id(30)])).rows[0].status).toBe(outcome);
-  expect((await db.query<{ is_active: boolean }>('select is_active from public.profiles where auth_user_id=$1', [newUser])).rows[0].is_active).toBe(false);
+  expect((await db.query<{ is_active: boolean }>('select is_active from public.profiles where auth_user_id=$1', [newUser])).rows[0].is_active).toBe(true);
   const rev = await revision('admin_invitations', invite);
   await expect(begin('cancel', id(31), invite, rev)).rejects.toThrow(/not pending/);
 });
@@ -113,7 +113,7 @@ it.each(["invite", "renew", "resend", "cancel", "activate", "deactivate"])("deni
   await expect(begin(command)).rejects.toThrow(/permission denied/);
   await expect(db.query("select public.finish_admin_invitation($1,$2,'succeeded',$3)", [actor, invite, peer])).rejects.toThrow();
 });
-it("separates durable provider success, verified acceptance and explicit activation", async () => {
+it("activates only after verified invitation setup", async () => {
   await provision();
   await db.exec("reset role");
   const target = (await db.query<{ id: string }>("select id from public.profiles where auth_user_id=$1", [newUser])).rows[0].id;
@@ -124,11 +124,34 @@ it("separates durable provider success, verified acceptance and explicit activat
   await db.exec(`reset role;update auth.users set email_confirmed_at=now() where id='${newUser}';`);
   await caller(newUser);
   expect((await db.query<{ r: boolean }>("select public.confirm_admin_invitation() r")).rows[0].r).toBe(true);
-  expect((await db.query<{ is_active: boolean }>("select * from public.get_admin_access()")).rows[0].is_active).toBe(false);
-  await caller(actor, "service_role");
-  expect((await begin("activate", id(12), target, rev)).status).toBe("succeeded");
+  expect((await db.query<{ is_active: boolean }>("select * from public.get_admin_access()")).rows[0].is_active).toBe(true);
   await caller(newUser);
   expect((await db.query<{ is_active: boolean }>("select * from public.get_admin_access()")).rows[0].is_active).toBe(true);
+});
+it('rejects acceptance without password setup and does not grant access', async () => {
+  await provision();
+  await db.exec(`reset role;update auth.users set email_confirmed_at=now(),encrypted_password='' where id='${newUser}';`);
+  await caller(newUser);
+  await expect(db.query('select public.confirm_admin_invitation()')).rejects.toThrow(/password setup/);
+  await db.exec('reset role');
+  expect((await db.query<{state:string}>('select state from private.admin_invitations where id=$1',[invite])).rows[0].state).toBe('provider_accepted');
+  expect((await db.query<{is_active:boolean}>('select is_active from public.profiles where auth_user_id=$1',[newUser])).rows[0].is_active).toBe(false);
+});
+it('makes acceptance idempotent and never reactivates a subsequently deactivated admin', async () => {
+  await provision();
+  await db.exec(`reset role;update auth.users set email_confirmed_at=now() where id='${newUser}';`);
+  await caller(newUser);
+  await db.query('select public.confirm_admin_invitation()');
+  await db.exec('reset role');
+  const before=(await db.query<{n:number}>('select count(*)::int n from public.audit_logs')).rows[0].n;
+  await caller(newUser);await db.query('select public.confirm_admin_invitation()');await db.exec('reset role');
+  expect((await db.query<{n:number}>('select count(*)::int n from public.audit_logs')).rows[0].n).toBe(before);
+  const target=(await db.query<{id:string}>('select id from public.profiles where auth_user_id=$1',[newUser])).rows[0].id;
+  await begin('deactivate',id(60),target,await revision('profiles',target),null,null,'Owner removed access');
+  await caller(newUser);
+  await expect(db.query('select public.confirm_admin_invitation()')).rejects.toThrow(/Account inactive/);
+  await db.exec('reset role');
+  expect((await db.query<{is_active:boolean}>('select is_active from public.profiles where id=$1',[target])).rows[0].is_active).toBe(false);
 });
 it("does not repeat pending provider work or silently invite an existing identity", async () => {
   await caller(actor, "service_role");

@@ -57,6 +57,8 @@ it("validates invitation and submits only email and an idempotency UUID", async 
   await userEvent.click(within(dialog).getByRole("button", { name: "Send invitation" }));
   await waitFor(() => expect(repo.command).toHaveBeenCalledWith({ id: expect.any(String), command: "invite", email: "new@example.test" }));
   expect(await screen.findByText(/Invitation requested|Changes saved/)).toBeInTheDocument();
+  expect(screen.getByText(/Invitation requested|Changes saved/).closest('p')).toBeNull();
+  expect(document.querySelector('.app-toast')).toBeInTheDocument();
 });
 it("requires confirmation and reason, preserves revision and supports keyboard cancellation", async () => {
   const repo = repository(); mount(repo); await screen.findByText("Test Admin");

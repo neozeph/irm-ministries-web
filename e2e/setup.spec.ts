@@ -29,10 +29,10 @@ test('setup explains a reused password and does not accept the invitation on fai
  const calls=await setupProvider(page,'same_password');await page.goto('/admin/setup');await page.getByLabel('New password',{exact:true}).fill('Fictional Setup Phrase 123!');await page.getByLabel('Confirm password',{exact:true}).fill('Fictional Setup Phrase 123!');await page.getByRole('button',{name:'Set password',exact:true}).click();
  await expect(page.getByText('Choose a password different from your current password.')).toBeVisible();await expect(page.getByText('Private provider detail')).toHaveCount(0);expect(calls).toEqual({passwordUpdates:1,acceptances:0});expect(api.commands).toEqual([]);
 });
-for(const width of [1440,390,320]) test(`setup completion flows vertically without granting activation at ${width}px`,async({page,api})=>{
+for(const width of [1440,390,320]) test(`setup completion flows vertically with active administrator access at ${width}px`,async({page,api})=>{
  await page.setViewportSize({width,height:900});const calls=await setupProvider(page);await page.goto('/admin/setup');await page.getByLabel('New password',{exact:true}).fill('Fictional Setup Phrase 123!');await page.getByLabel('Confirm password',{exact:true}).fill('Fictional Setup Phrase 123!');await page.getByRole('button',{name:'Set password',exact:true}).click();
- await expect(page.getByText(/Active administrator approval is still required/)).toBeVisible();expect(calls).toEqual({passwordUpdates:1,acceptances:1});expect(api.commands).toEqual([]);await expect(page.getByLabel('New password',{exact:true})).toHaveCount(0);
- const message=page.getByText('Password set.',{exact:true}), approval=page.getByText('Active administrator approval is still required.',{exact:true}), link=page.getByRole('link',{name:'Continue to sign in',exact:true});
+ await expect(page.getByText(/Your administrator account is ready/)).toBeVisible();expect(calls).toEqual({passwordUpdates:1,acceptances:1});expect(api.commands).toEqual([]);await expect(page.getByLabel('New password',{exact:true})).toHaveCount(0);
+ const message=page.getByText('Password set.',{exact:true}), approval=page.getByText('Your administrator account is ready.',{exact:true}), link=page.getByRole('link',{name:'Continue to sign in',exact:true});
  await expect(message).toBeVisible();const first=await message.boundingBox(), body=await approval.boundingBox(), action=await link.boundingBox();
  expect(first!.height).toBeLessThan(32);expect(body!.y).toBeGreaterThanOrEqual(first!.y+first!.height);expect(action!.y).toBeGreaterThanOrEqual(body!.y+body!.height);
  expect(await page.evaluate(()=>document.documentElement.scrollWidth<=innerWidth)).toBe(true);
