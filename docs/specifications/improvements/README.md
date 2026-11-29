@@ -39,3 +39,5 @@ A spec records what a change must achieve and how we prove it works. Checkboxes 
 Each implemented spec includes a short beginner explanation. All 15 specs in this improvement round have completed their local deliverables and remain uncommitted. Spec 014 records combined review and verification; Spec 015 contains the release/acceptance handoff. All five migrations are applied to staging and hosted read/API checks passed. Authenticated/large-data acceptance, full recovery readiness, production migrations, hosted CI and frontend deployment remain pending. Further work is added for a demonstrated issue or a new request.
 
 - [032 — Delete an entire service](032-delete-entire-service.spec.md)
+
+- [033 — Dashboard test expectations](033-dashboard-test-expectations.spec.md)
