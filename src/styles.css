@@ -81,46 +81,22 @@
 }
 
 @font-face {
-  font-family: "Anton";
-  src: url("/fonts/anton-latin-400.woff2") format("woff2");
-  font-weight: 400;
+  font-family: 'Google Sans Flex';
   font-style: normal;
+  font-weight: 500 900;
+  font-stretch: 100%;
   font-display: swap;
+  src: url("/fonts/google-sans-flex-latin-500-900.woff2") format('woff2');
+  unicode-range: U+0000-00FF, U+0131, U+0152-0153, U+02BB-02BC, U+02C6, U+02DA, U+02DC, U+0304, U+0308, U+0329, U+2000-206F, U+20AC, U+2122, U+2191, U+2193, U+2212, U+2215, U+FEFF, U+FFFD;
 }
 @font-face {
-  font-family: "PT Serif";
-  src: url("/fonts/pt-serif-700-0.ttf") format("truetype");
-  font-weight: 700;
+  font-family: 'Google Sans Flex';
   font-style: normal;
+  font-weight: 500 900;
+  font-stretch: 100%;
   font-display: swap;
-}
-@font-face {
-  font-family: "DM Sans";
-  src: url("/fonts/dm-sans-0.ttf") format("truetype");
-  font-weight: 400;
-  font-style: normal;
-  font-display: swap;
-}
-@font-face {
-  font-family: "DM Sans";
-  src: url("/fonts/dm-sans-1.ttf") format("truetype");
-  font-weight: 500;
-  font-style: normal;
-  font-display: swap;
-}
-@font-face {
-  font-family: "DM Sans";
-  src: url("/fonts/dm-sans-2.ttf") format("truetype");
-  font-weight: 600;
-  font-style: normal;
-  font-display: swap;
-}
-@font-face {
-  font-family: "DM Sans";
-  src: url("/fonts/dm-sans-3.ttf") format("truetype");
-  font-weight: 700;
-  font-style: normal;
-  font-display: swap;
+  src: url("/fonts/google-sans-flex-latin-ext-500-900.woff2") format('woff2');
+  unicode-range: U+0100-02BA, U+02BD-02C5, U+02C7-02CC, U+02CE-02D7, U+02DD-02FF, U+0304, U+0308, U+0329, U+1D00-1DBF, U+1E00-1E9F, U+1EF2-1EFF, U+2020, U+20A0-20AB, U+20AD-20C4, U+2113, U+2C60-2C7F, U+A720-A7FF;
 }
 
 :root {
@@ -128,6 +104,8 @@
   background: theme("colors.background");
   font-family: theme("fontFamily.sans");
   font-synthesis: none;
+  font-weight: 500;
+  font-optical-sizing: auto;
   --ivory: theme("colors.background");
   --sand: theme("colors.brand-secondary");
   --green: theme("colors.brand-primary");
@@ -265,7 +243,7 @@ img {
   flex-shrink: 0;
 }
 .brand span {
-  font-family: var(--font-display);
+  font-family: theme("fontFamily.sans");
   font-weight: 700;
   line-height: 1.15;
 }
@@ -342,7 +320,7 @@ img {
   margin-bottom: 0.25rem;
 }
 .empty-state h3 {
-  font-family: "DM Sans", sans-serif;
+  font-family: theme("fontFamily.sans");
   font-size: var(--text-panel);
   font-weight: 600;
 }
@@ -398,7 +376,7 @@ img {
   margin-bottom: 1.5rem;
 }
 .nav-group h2 {
-  font-family: "DM Sans", sans-serif;
+  font-family: theme("fontFamily.sans");
   font-size: 0.75rem;
   font-weight: 600;
   padding: 0 0.75rem 0.5rem;
@@ -490,7 +468,7 @@ img {
 }
 .dashboard-heading h1,
 .page-head h1 {
-  font-family: "DM Sans", sans-serif;
+  font-family: theme("fontFamily.sans");
   font-size: var(--text-page);
   font-weight: 600;
   letter-spacing: -0.02em;
@@ -575,7 +553,7 @@ img {
 }
 .panel-heading h2,
 .workspace-next h2 {
-  font-family: "DM Sans", sans-serif;
+  font-family: theme("fontFamily.sans");
   font-weight: 600;
   font-size: 1.125rem;
 }
@@ -732,7 +710,7 @@ img {
 }
 .label small {
   color: var(--muted);
-  font-weight: 400;
+  font-weight: 500;
 }
 .form-card input:not([type="checkbox"]),
 .login-card input {
@@ -1337,7 +1315,7 @@ input[type="checkbox"] {
   }
 }
 .hero-title {
-  text-shadow: 0 2px 8px theme("colors.black / 65%");
+  text-shadow: 0 2px 12px rgb(0 0 0 / 65%);
 }
 .hero-welcome {
   animation: welcome-in 650ms cubic-bezier(0.16, 1, 0.3, 1) both;
@@ -1457,18 +1435,13 @@ input[type="checkbox"] {
   }
 }
 
-.hero-image-overlay {
-  background-image: linear-gradient(
-    to bottom,
-    theme("colors.brand-primary-dark / 100%") 0%,
-    theme("colors.brand-primary-dark / 75%") 20%,
-    theme("colors.brand-primary-dark / 10%") 43%,
-    transparent 50%,
-    theme("colors.brand-primary-dark / 15%") 60%,
-    theme("colors.brand-primary-dark / 85%") 90%,
-    theme("colors.brand-primary-dark / 100%") 100%
-  );
-}
+.hero-section { background-color: #12100e; }
+.hero-image-overlay { background-color: rgb(18 16 14 / 60%); }
+.landing-header-inner { padding-inline: clamp(24px, 3vw, 64px); }
+.hero-learn-more { display: inline-flex; align-items: center; justify-content: center; gap: 10px; min-height: 48px; margin-top: 28px; padding: 10px 20px; border: 1px solid rgb(255 255 255 / 65%); border-radius: 8px; color: #fff; background-color: rgb(0 0 0 / 16%); font-weight: 600; text-shadow: 0 2px 8px rgb(0 0 0 / 65%); text-decoration: none; }
+.hero-learn-more:hover { background-color: rgb(0 0 0 / 28%); }
+.hero-learn-more:focus-visible { outline: 3px solid #fff; outline-offset: 5px; }
+#foundation:focus { outline: none; }
 textarea,
 select {
   font: inherit;
@@ -1681,7 +1654,7 @@ select[aria-invalid="true"] {
 .shell-header .workspace-title {
   font-family: theme("fontFamily.display");
   font-size: 1.5rem;
-  font-weight: 400;
+  font-weight: 500;
   line-height: 1.2;
   letter-spacing: 0.01em;
   margin: 0;

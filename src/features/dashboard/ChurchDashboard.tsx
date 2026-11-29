@@ -132,6 +132,10 @@ export function ChurchDashboard({
           </div>
         ))}
       </dl>
+      {(attendance?.date || giving) && <details className="dashboard-comparison-periods"><summary>Comparison periods</summary>
+        {attendance?.date && attendance.previousDate && <p>Sunday attendance: {formatDemoDate(attendance.date)} vs {formatDemoDate(attendance.previousDate)}.</p>}
+        {giving && <p>Giving: {formatDemoDate(giving.from)}–{formatDemoDate(giving.to)} vs {formatDemoDate(giving.previousFrom)}–{formatDemoDate(giving.previousTo)}.</p>}
+      </details>}
 
       <div className="workspace-grid dashboard-detail-grid">
         <Panel title="Attendance Trend per Service">

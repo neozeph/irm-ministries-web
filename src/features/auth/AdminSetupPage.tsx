@@ -73,7 +73,7 @@ export function AdminSetupPage() {
   }
   const usernameField = (<TextField label="Username (optional)" value={username} onChange={event => setUsername(event.target.value)} disabled={busy}
           autoComplete="username" autoCapitalize="none" spellCheck={false} maxLength={30}
-          hint="Choose 3–30 characters, starting with a letter. Letters, numbers, dots, underscores and hyphens only. Usernames ignore capitalization and cannot be changed here after saving. Leave blank to use your email."/>);
+          hint="3–30 characters. Start with a letter; use letters, numbers, dots, _ or -. Not case-sensitive. Cannot be changed once saved. Leave blank to use email."/>);
   return (
     <div className="login-page setup-page">
       <header className="login-nav setup-nav">

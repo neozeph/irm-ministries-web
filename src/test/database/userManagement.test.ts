@@ -101,7 +101,7 @@ it.each([["", "anon"], [stranger, "authenticated"], [inactive, "authenticated"]]
 });
 it("allows active administrators a paged allowlisted list without emails or direct table access", async () => {
   await caller(peer);
-  const p = (await db.query<{ r: { rows: object[]; total: number; operator: boolean } }>("select public.list_admin_accounts('Test','',1,1) r")).rows[0].r;
+  const p = (await db.query<{ r: { rows: object[]; total: number; operator: boolean } }>("select public.list_admin_accounts('','',1,1) r")).rows[0].r;
   expect(p.total).toBe(3); expect(p.rows).toHaveLength(1); expect(p.operator).toBe(false);
   expect(JSON.stringify(p)).not.toMatch(/email|example\.test|token|auth_user_id/);
   await expect(db.query("select * from public.profiles")).rejects.toThrow();
@@ -160,7 +160,7 @@ it("records provider failure/reconciliation and does not grant active access", a
   expect((await db.query<{ state: string }>("select state from private.admin_invitations")).rows[0].state).toBe("failed");
   expect((await db.query("select * from public.profiles where display_name='Invited Person'")).rows).toHaveLength(0);
   await caller(actor);
-  const listing = (await db.query<{ r: { operator: boolean; rows: { state: string; last_operation: string }[] } }>("select public.list_admin_accounts('Invited','',1,10) r")).rows[0].r;
+  const listing = (await db.query<{ r: { operator: boolean; rows: { state: string; last_operation: string }[] } }>("select public.list_admin_accounts('','failed',1,10) r")).rows[0].r;
   expect(listing.operator).toBe(true);
   expect(listing.rows[0]).toMatchObject({ state: "failed", last_operation: "failed" });
   expect(JSON.stringify(listing)).not.toContain("invited@example.test");
@@ -246,7 +246,7 @@ it("reports expired invitations and denies acceptance, activation and resend wit
   await caller(newUser);
   await expect(db.query("select public.confirm_admin_invitation()")).rejects.toThrow();
   await caller(actor);
-  const listing = (await db.query<{ r: { rows: { id: string; state: string; is_active: boolean; updated_at: string; invitation_revision: string }[] } }>("select public.list_admin_accounts('Invited','',1,10) r")).rows[0].r;
+  const listing = (await db.query<{ r: { rows: { id: string; state: string; is_active: boolean; updated_at: string; invitation_revision: string }[] } }>("select public.list_admin_accounts('','expired',1,10) r")).rows[0].r;
   expect(listing.rows[0]).toMatchObject({ state: "expired", is_active: false });
   const account = listing.rows[0];
   await caller(actor, "service_role");

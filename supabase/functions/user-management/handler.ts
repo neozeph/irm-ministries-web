@@ -27,10 +27,10 @@ export function parseCommand(value: unknown): Command {
       typeof v.id !== "string" || !uuid.test(v.id) ||
       !["invite", "reissue", "renew", "resend", "cancel", "activate", "deactivate"].includes(String(v.command))) throw new Error("Invalid command");
   if (v.command === "invite") {
-    if (typeof v.name !== "string" || v.name.trim() !== v.name || v.name.length < 2 || v.name.length > 100 ||
+    if ((v.name !== undefined && (typeof v.name !== "string" || v.name.trim() !== v.name || v.name.length < 2 || v.name.length > 100)) ||
         typeof v.email !== "string" || v.email.length > 254 || !/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(v.email) ||
         v.target !== undefined || v.revision !== undefined || v.reason !== undefined) throw new Error("Invalid invitation");
-    return { id: v.id, command: "invite", name: v.name, email: v.email.toLowerCase() };
+    return { id: v.id, command: "invite", ...(typeof v.name === "string" ? { name: v.name } : {}), email: v.email.toLowerCase() };
   }
   if (typeof v.target !== "string" || !uuid.test(v.target) || typeof v.revision !== "string" || !Number.isFinite(Date.parse(v.revision)) ||
       v.name !== undefined || v.email !== undefined ||

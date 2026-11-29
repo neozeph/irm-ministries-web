@@ -31,14 +31,14 @@ async function runtime(providerStatus = 200, overrides: Record<string, string> =
   await import('../../../supabase/functions/user-management/index');
   return { calls, send: () => handle(new Request('https://edge.example.test', {
     method: 'POST', headers: { Authorization: 'Bearer fictional-user', Origin: config.USER_MANAGEMENT_ORIGIN },
-    body: JSON.stringify({ id: actor, command: 'invite', name: 'Fictional Person', email: 'input@example.test' }),
+    body: JSON.stringify({ id: actor, command: 'invite', email: 'input@example.test' }),
   })) };
 }
 it('wires verified user tokens, reserved email, fixed callback and service-only RPC payloads', async () => {
   const { calls, send } = await runtime();
   expect(await (await send()).json()).toEqual({ status: 'succeeded' });
   expect(calls.find(c => c.path === '/auth/v1/user')?.authorization).toBe('Bearer fictional-user');
-  expect(calls.find(c => c.path.endsWith('/begin_admin_command'))).toMatchObject({ authorization: 'Bearer fictional-service', body: { p_actor: actor, p_lifetime_seconds: 3600, p_cooldown_seconds: 60 } });
+  expect(calls.find(c => c.path.endsWith('/begin_admin_command'))).toMatchObject({ authorization: 'Bearer fictional-service', body: { p_actor: actor, p_name: 'Administrator', p_lifetime_seconds: 3600, p_cooldown_seconds: 60 } });
   expect(calls.find(c => c.path.startsWith('/auth/v1/invite'))).toMatchObject({ path: '/auth/v1/invite?redirect_to=https%3A%2F%2Fapp.example.test%2Fadmin%2Fsetup', body: { email: 'reserved@example.test' } });
   expect(calls.find(c => c.path.endsWith('/finish_admin_invitation'))?.body).toEqual({ p_actor: actor, p_id: actor, p_outcome: 'succeeded', p_auth_user_id: actor });
 });

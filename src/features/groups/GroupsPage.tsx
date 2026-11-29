@@ -25,8 +25,7 @@ export function GroupsPage({
     >
       <QueryState loading={query.isPending} error={query.isError ? "Membership groups could not be loaded. Check your access or connection." : undefined} retry={() => {void query.refetch();}} label="membership groups">
         <p className="field-hint mb-6">
-          Each member belongs to one primary group. Manage assignments through
-          the member directory.
+          Assign each member’s group in Members.
         </p>
         <div className="groups-grid">
           {categories.map((group) => {

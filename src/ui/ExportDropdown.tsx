@@ -47,6 +47,9 @@ export function ExportDropdown({
     <MobileExportAction>
     <div className="export-control" ref={root}>
       <Button
+        className="export-trigger"
+        aria-label={busy ? `Exporting ${label}` : label}
+        title={label}
         ref={trigger}
         variant="secondary"
         disabled={disabled}
@@ -63,8 +66,8 @@ export function ExportDropdown({
         }}
       >
         <Download size={16} aria-hidden="true" />
-        {label}
-        <ChevronDown size={14} aria-hidden="true" />
+        <span className="export-label">{label}</span>
+        <ChevronDown className="export-chevron" size={14} aria-hidden="true" />
       </Button>
       {open && (
         <div

@@ -26,7 +26,7 @@ export function PlanYourVisitSection() {
           </div>
         </div>
         <div className="border-t border-brand-primary/25 pt-7 lg:border-l lg:border-t-0 lg:pl-12 lg:pt-0">
-          <h3 className="font-serif text-2xl font-bold text-brand-primary">
+          <h3 className="font-sans text-2xl font-bold text-brand-primary">
             Join us this week
           </h3>
           <dl className="mt-6 space-y-5">

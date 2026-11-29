@@ -62,12 +62,12 @@ export function Header() {
           : "bg-transparent text-brand-primary-foreground")
       }
     >
-      <div className="mx-auto flex min-h-20 max-w-7xl items-center justify-between gap-5 px-6 md:px-10">
+      <div className="landing-header-inner flex min-h-20 w-full items-center justify-between gap-5 px-6 md:px-10">
         <a
           href="#home"
           onClick={() => setOpen(false)}
           aria-label="IRM Cupang home"
-          className="flex min-w-0 items-center gap-3 font-serif text-xl font-bold sm:text-2xl"
+          className="flex min-w-0 items-center gap-3 font-sans text-xl font-bold sm:text-2xl"
         >
           {!logoMissing && (
             <img

@@ -352,7 +352,7 @@
 .admin-shell .page-head h1 {
   font-family: theme("fontFamily.display");
   font-size: 1.75rem;
-  font-weight: 400;
+  font-weight: 800;
 }
 .sidebar-logo {
   width: 32px;
@@ -576,7 +576,7 @@
 .admin-shell .panel-heading h2 {
   font-family: theme("fontFamily.display");
   font-size: 1.25rem;
-  font-weight: 400;
+  font-weight: 800;
   line-height: 1.35;
   letter-spacing: 0.01em;
 }
@@ -693,7 +693,7 @@
 .admin-modal .modal-heading h2 {
   font-family: theme("fontFamily.display");
   font-size: 1.5rem;
-  font-weight: 400;
+  font-weight: 800;
 }
 .admin-modal .modal-heading p {
   font-size: 0.8125rem;
@@ -886,7 +886,7 @@
 }
 .admin-shell .shell-sidebar-brand > span {
   font-family: theme("fontFamily.display");
-  font-weight: 400;
+  font-weight: 800;
   font-size: 1.25rem;
 }
 .admin-shell .shell-nav-group {
@@ -1118,7 +1118,7 @@
 .service-period-filters { display: grid; grid-template-columns: minmax(0,220px) minmax(0,160px) 44px; align-items: end; gap: 12px; margin-bottom: 24px; }
 .service-period-filters input, .service-period-filters select { width: 100%; }
 .service-date { display: block; white-space: nowrap; }
-.service-time { display: block; margin-top: 4px; color: var(--muted); font-size: .8125rem; font-weight: 400; }
+.service-time { display: block; margin-top: 4px; color: var(--muted); font-size: .8125rem; font-weight: 500; }
 .service-view-row { cursor: pointer; }
 .service-view-row:focus-visible { outline: 2px solid theme("colors.focus-ring"); outline-offset: -2px; }
 .service-open-mobile { display: none; }
@@ -1297,3 +1297,84 @@
 @media (pointer: coarse) { .admin-shell .demo-table .btn { min-height: 44px; } }
 
 @media (max-width: 640px) { .admin-shell .users-panel .demo-table tbody th { white-space: normal; max-width: none; overflow: visible; text-overflow: clip; } }
+.password-match-status { margin: 8px 0 16px; font-size: .875rem; color: theme("colors.muted"); }
+.password-match-status.is-match { color: theme("colors.success"); }
+.password-match-status.is-mismatch { color: theme("colors.destructive"); }
+
+/* Dense directory and attendance rows; touch targets remain full size. */
+.admin-shell :is(.member-directory-panel, .services-panel) .demo-table tbody :is(th, td) { padding: 2px 10px; }
+.admin-shell :is(.member-directory-panel, .services-panel) .demo-table thead th { padding-block: 6px; }
+.admin-shell .member-directory-panel .member-identity { gap: 8px; }
+.admin-shell .member-directory-panel .shell-icon-button { width: 32px; height: 32px; min-height: 32px; padding: 4px; }
+.admin-shell .services-panel .demo-table .btn { min-height: 32px; padding-block: 4px; }
+.admin-shell .attendance-item { padding: 1px 10px; gap: 8px; }
+.admin-shell .attendance-item .member-avatar { width: 28px; height: 28px; font-size: .75rem; }
+.admin-shell .attendance-item .checkbox-control { min-height: 32px; min-width: 32px; }
+.admin-shell .attendance-grid { row-gap: 6px; }
+@media (min-width: 641px) {
+  .admin-shell .services-panel .service-date,
+  .admin-shell .services-panel .service-time { display: inline; }
+  .admin-shell .services-panel .service-time { margin: 0 0 0 10px; white-space: nowrap; }
+}
+@media (max-width: 640px), (pointer: coarse) {
+  .admin-shell :is(.member-directory-panel, .services-panel) .demo-table tbody :is(th, td) { padding: 0 8px; }
+  .admin-shell .member-directory-panel .shell-icon-button { width: 44px; height: 44px; min-height: 44px; }
+  .admin-shell .services-panel .demo-table .btn { min-height: 44px; }
+  .admin-shell .attendance-item { padding-block: 0; }
+  .admin-shell .attendance-item .checkbox-control { min-height: 44px; min-width: 44px; }
+}
+
+/* Account help: actionable settings first, the access guide on demand. */
+.account-help .panel-heading { margin-bottom: 4px; }
+.account-help-row { display: flex; align-items: center; justify-content: space-between; gap: 20px; padding: 20px 0; border-bottom: 1px solid var(--line); }
+.account-help-row > div { min-width: 0; }
+.account-help-row h3 { margin: 0 0 4px; font-family: inherit; font-size: 1rem; font-weight: 600; }
+.account-help-row p { margin: 0; color: var(--muted); max-width: 48ch; }
+.account-help-row .btn { flex-shrink: 0; }
+.admin-shell .account-help .account-recovery-action { border-color: theme("colors.brand-primary"); background: theme("colors.success-surface"); color: theme("colors.brand-primary"); }
+.account-username { font-weight: 600; overflow-wrap: anywhere; }
+.account-access-guide { margin-top: 20px; }
+.account-access-guide summary, .dashboard-comparison-periods summary { cursor: pointer; min-height: 44px; align-content: center; font-weight: 600; color: theme("colors.brand-primary"); }
+.account-access-guide summary:focus-visible, .dashboard-comparison-periods summary:focus-visible { outline: 2px solid var(--focus-ring); outline-offset: 4px; }
+.account-access-guide p { color: var(--muted); }
+.dashboard-comparison-periods { display: none; }
+.mobile-page-header { min-width: 0; }
+.admin-shell .mobile-admin-toolbar { display: grid; grid-template-columns: 44px minmax(0,1fr) auto; gap: 8px; align-items: center; margin-bottom: 24px; }
+.admin-shell .mobile-page-header .page-head { display: flex; flex-wrap: nowrap; align-items: center; gap: 8px; min-height: 44px; margin: 0; }
+.admin-shell .mobile-page-header .page-head > div:first-child { min-width: 0; flex: 1; }
+.admin-shell .mobile-page-header .page-head > .workspace-actions { flex: 0 0 auto; width: auto; margin: 0; }
+.admin-shell .mobile-page-header .page-head h1 { margin: 0; font-size: 24px; line-height: 1.2; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+.shell-drawer .shell-sidebar-brand { flex-wrap: nowrap; gap: 12px; }
+.shell-drawer .sidebar-brand-identity { flex: 1; }
+.shell-drawer .shell-drawer-close { margin: 0; flex-shrink: 0; }
+@media (max-width: 640px) {
+  .admin-shell .mobile-page-header .page-head h1 { font-size: clamp(20px, 5.5vw, 24px); }
+  .admin-shell .mobile-page-header .workspace-primary-action,
+  .admin-shell .mobile-export-single .export-trigger,
+  .admin-shell .mobile-export-trigger { width: 44px; min-width: 44px; height: 44px; padding: 0; }
+  .admin-shell .mobile-page-header .workspace-primary-action .action-label,
+  .admin-shell .mobile-export-single .export-label,
+  .admin-shell .mobile-export-single .export-chevron { position: absolute; width: 1px; height: 1px; padding: 0; margin: -1px; overflow: hidden; clip: rect(0,0,0,0); white-space: nowrap; }
+  .admin-shell .mobile-page-header .workspace-primary-action svg,
+  .admin-shell .mobile-export-single .export-trigger > svg:first-child { width: 20px; height: 20px; }
+  .dashboard-stats { grid-template-columns: repeat(2,minmax(0,1fr)); gap: 8px; }
+  .dashboard-stat { aspect-ratio: 1; min-height: 0; padding: 12px; }
+  .dashboard-stat dt { font-size: .75rem; line-height: 1.25; }
+  .dashboard-stat dd { font-size: clamp(24px,7vw,32px); line-height: 1.1; margin: 6px 0; }
+  .dashboard-stat p { font-size: .6875rem; line-height: 1.35; margin: 0; }
+  .dashboard-stat .metric-period { display: none; }
+  .dashboard-comparison-periods { display: block; margin: 0 0 20px; font-size: .8125rem; }
+  .dashboard-comparison-periods p { margin-top: 8px; color: var(--muted); }
+  .account-help-row { align-items: flex-start; flex-direction: column; gap: 12px; padding: 16px 0; }
+  .account-help-row .btn { width: 100%; }
+}
+
+/* One type family, five deliberate weights. Body text never falls below Medium. */
+h1 { font-weight: 900; }
+h2 { font-weight: 800; }
+h3, h4, h5, h6 { font-weight: 700; }
+.admin-shell .page-head h1, .login-card h1, .admin-shell .church-welcome h2 { font-weight: 900; }
+.admin-shell .panel-heading h2, .admin-shell .attendance-heading h2,
+.admin-modal .modal-heading h2, .admin-shell .group-card h2 { font-weight: 800; }
+.admin-shell .mobile-page-header .page-head h1 { font-size: clamp(18px, 4.8vw, 24px); letter-spacing: -.025em; }
+@media (min-width: 641px) { .admin-shell .mobile-page-header .page-head h1 { font-size: 24px; } }

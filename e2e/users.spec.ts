@@ -12,7 +12,7 @@ for(const width of [390,1440]) test(`password recovery belongs to account help a
 });
 
 for(const operator of [true,false]) test(`expired invitation renewal requires operator and reason: ${operator}`,async({page,api})=>{
- api.operator=operator;api.rows.push({id:ids.Other,display_name:'Fictional Expired',state:'expired',is_active:false,invitation_id:ids.Other,invitation_revision:'2026-11-16T00:00:00Z',created_at:'2026-11-15T00:00:00Z',updated_at:'2026-11-15T00:00:00Z',last_operation:'succeeded'});
+ api.operator=operator;api.rows.push({id:ids.Other,username:'Fictional Expired',state:'expired',is_active:false,invitation_id:ids.Other,invitation_revision:'2026-11-16T00:00:00Z',created_at:'2026-11-15T00:00:00Z',updated_at:'2026-11-15T00:00:00Z',last_operation:'succeeded'});
  await page.goto('/admin/users');const row=page.getByRole('row',{name:/Fictional Expired/});const action=row.getByRole('button',{name:'Renew invitation',exact:true});
  if(!operator){await expect(action).toBeDisabled();expect(api.commands).toEqual([]);return;}
  await action.click();await expect(page.getByRole('button',{name:'Confirm',exact:true})).toBeDisabled();
@@ -46,14 +46,13 @@ test('operator validates invitation and displays pending account', async ({ page
   await page.getByRole('button', { name: 'Invite administrator', exact: true }).click();
   await page.getByRole('button', { name: 'Send invitation' }).click();
   await expect(page.getByText('Enter the invitation email.')).toBeVisible();
-  await expect(page.getByText('Enter at least two characters.')).toBeVisible();
+  await expect(page.getByLabel('Display name', { exact: true })).toHaveCount(0);
   expect(api.commands).toEqual([]);
-  await page.getByLabel('Display name', { exact: true }).fill('Dana');
   await page.getByLabel('Invitation email').fill('dana@example.test');
   await page.getByRole('button', { name: 'Send invitation' }).click();
-  await expect(page.getByText(/Account operation confirmed/)).toBeVisible();
-  await expect(page.getByRole('row', { name: /Fictional Dana/ })).toContainText('Invited');
-  expect(api.commands[0]).toMatchObject({ command: 'invite', name: 'Dana', email: 'dana@example.test' });
+  await expect(page.getByText(/Invitation requested|Changes saved/)).toBeVisible();
+  await expect(page.getByRole('row', { name: /Username not set/ })).toContainText('Invited');
+  expect(api.commands[0]).toMatchObject({ command: 'invite', email: 'dana@example.test' });
   expect(api.commands[0].id).toMatch(/^[\da-f-]{36}$/);
 });
 for (const action of ['resend', 'cancel'] as const) {
@@ -65,7 +64,7 @@ for (const action of ['resend', 'cancel'] as const) {
     await open(); await page.getByRole('button', { name: 'Back', exact: true }).click();
     expect(api.commands).toEqual([]);
     await open(); await page.getByRole('button', { name: 'Confirm', exact: true }).click();
-    await expect(page.getByText(/Account operation confirmed/)).toBeVisible();
+    await expect(page.getByText(/Invitation requested|Changes saved/)).toBeVisible();
     expect(api.commands[0]).toMatchObject({ command: action, target: ids.Casey, revision: '2026-11-15T00:00:00Z' });
   });
 }
@@ -93,8 +92,8 @@ for (const outcome of ['failed', 'reconciliation', 'denied'] as const) {
 
     await page.getByRole('row', { name: /Fictional Blair/ }).getByRole('button', { name: 'Activate', exact: true }).click();
     await page.getByRole('button', { name: 'Confirm', exact: true }).click();
-    await expect(page.getByText(outcome === 'failed' ? /Provider rejected/ : outcome === 'reconciliation' ? /Reconciliation required/ : /Operation could not be confirmed or was denied/)).toBeVisible();
-    await expect(page.getByText(/Account operation confirmed/)).toHaveCount(0);
+    await expect(page.getByText(outcome === 'failed' ? /Request failed/ : outcome === 'reconciliation' ? /Do not repeat this request/ : /Unable to confirm this change/)).toBeVisible();
+    await expect(page.getByText(/Invitation requested|Changes saved/)).toHaveCount(0);
     await expect(page.getByRole('row', { name: /Fictional Blair/ })).toContainText('Invited');
     expect(api.commands).toHaveLength(1);
   });
@@ -106,12 +105,12 @@ test('last active administrator denial preserves active status', async ({ page, 
   await page.getByRole('button', { name: 'Deactivate', exact: true }).click();
   await page.getByLabel('Deactivation reason').fill('Fictional removal');
   await page.getByRole('button', { name: 'Confirm', exact: true }).click();
-  await expect(page.getByRole('alert')).toContainText('Operation could not be confirmed');
+  await expect(page.getByRole('alert')).toContainText('Unable to confirm this change');
   const row = page.getByRole('row', { name: /Fictional Alex/ });
 
   await expect(row.getByRole('cell').first()).toHaveText('Active');
   await expect(row.getByRole('button', { name: 'Deactivate', exact: true })).toBeVisible();
-  await expect(page.getByText(/Account operation confirmed/)).toHaveCount(0);
+  await expect(page.getByText(/Invitation requested|Changes saved/)).toHaveCount(0);
 });
 test('logout during a late operation clears account UI and ignores its completion', async ({ page, api }) => {
   await page.goto('/admin/users');
@@ -134,7 +133,7 @@ test('logout during a late operation clears account UI and ignores its completio
   release();
   await (await completion).finished();
   await page.evaluate(async () => { await new Promise<void>(resolve => requestAnimationFrame(() => requestAnimationFrame(() => resolve()))); });
-  await expect(page.getByText(/Fictional Blair|Account operation confirmed/)).toHaveCount(0);
+  await expect(page.getByText(/Fictional Blair|Invitation requested|Changes saved/)).toHaveCount(0);
   await page.goto('/admin/users');
   await expect(page).toHaveURL(/\/admin\/login/);
 });
@@ -154,7 +153,7 @@ test('sidebar logout clears private accounts', async ({ page, api }) => {
 test('switching identity replaces the previous account list', async ({ page, api }) => {
   await page.goto('/admin/users');
   await expect(page.getByRole('row', { name: /Fictional Alex/ })).toBeVisible();
-  api.rows = [{ ...api.rows[0], id: ids.Other, display_name: 'Fictional Other' }];
+  api.rows = [{ ...api.rows[0], id: ids.Other, username: 'Fictional Other' }];
   api.userId = '22222222-2222-4222-8222-222222222222';
   await page.evaluate(() => {
     const session = JSON.parse(localStorage.getItem('sb-127-auth-token')!);
@@ -173,7 +172,7 @@ test('late account list cannot overwrite a switched session', async ({ page, api
   const held = new Promise<void>(resolve => { release = resolve; });
   let entered!: (request: import('@playwright/test').Request) => void;
   const started = new Promise<import('@playwright/test').Request>(resolve => { entered = resolve; });
-  const oldRows = structuredClone(api.rows.filter(row => row.display_name.includes('Alex')));
+  const oldRows = structuredClone(api.rows.filter(row => (row.username ?? '').includes('Alex')));
   await page.route('**/rpc/list_admin_accounts', async route => {
     if (route.request().postDataJSON().p_search !== 'Alex') return route.fallback();
     // Signal from inside the handler, after capturing the old identity's payload.
@@ -181,9 +180,9 @@ test('late account list cannot overwrite a switched session', async ({ page, api
     await held;
     await route.fulfill({ json: { rows: oldRows, total: oldRows.length, page: 1, operator: true } });
   });
-  await page.getByLabel('Search display name').fill('Alex');
+  await page.getByLabel('Search administrators').fill('Alex');
   const oldRequest = await started;
-  api.rows = [{ ...api.rows[0], id: ids.Other, display_name: 'Fictional Other' }];
+  api.rows = [{ ...api.rows[0], id: ids.Other, username: 'Fictional Other' }];
   api.userId = '22222222-2222-4222-8222-222222222222';
   await page.evaluate(() => {
     const session = JSON.parse(localStorage.getItem('sb-127-auth-token')!);
@@ -222,8 +221,8 @@ test('a stale target revision receives no false success', async ({ page, api }) 
   await page.getByRole('row', { name: /Fictional Blair/ }).getByRole('button', { name: 'Activate', exact: true }).click();
   api.rows[1].updated_at = '2026-11-15T00:01:00Z';
   await page.getByRole('button', { name: 'Confirm', exact: true }).click();
-  await expect(page.getByRole('alert')).toContainText('Operation could not be confirmed');
-  await expect(page.getByText(/Account operation confirmed/)).toHaveCount(0);
+  await expect(page.getByRole('alert')).toContainText('Unable to confirm this change');
+  await expect(page.getByText(/Invitation requested|Changes saved/)).toHaveCount(0);
   expect(api.rows[1].state).toBe('accepted');
 });
 
@@ -240,7 +239,7 @@ test('an interrupted logout stays private but allows fresh login after reload', 
 
 for(const operator of [true,false]) {
  test(`failed invitation reissue is explicit and operator-only: ${operator}`,async({page,api})=>{
-  api.operator=operator;api.rows.push({id:ids.Other,display_name:'Fictional Failed',state:'failed',is_active:false,invitation_id:ids.Other,invitation_revision:'2026-11-16T00:00:00Z',created_at:'2026-11-15T00:00:00Z',updated_at:'2026-11-15T00:00:00Z',last_operation:'failed'});
+  api.operator=operator;api.rows.push({id:ids.Other,username:'Fictional Failed',state:'failed',is_active:false,invitation_id:ids.Other,invitation_revision:'2026-11-16T00:00:00Z',created_at:'2026-11-15T00:00:00Z',updated_at:'2026-11-15T00:00:00Z',last_operation:'failed'});
   await page.goto('/admin/users');const row=page.getByRole('row',{name:/Fictional Failed/});const action=row.getByRole('button',{name:'Reissue invitation'});
   if(!operator){await expect(action).toBeDisabled();expect(api.commands).toEqual([]);return;}
   await action.click();await expect(page.getByRole('button',{name:'Confirm',exact:true})).toBeDisabled();

@@ -12,7 +12,7 @@ it("escapes CSV cells, unicode, newlines and spreadsheet formula input", () => {
   expect(csv).toContain('"\'=SUM(A1)"');
 });
 it("generates a real multipage PDF with a local Unicode font and long wrapped rows", async () => {
-  const font = readFileSync("public/fonts/dm-sans-0.ttf").toString("base64");
+  const font = readFileSync("public/fonts/google-sans-flex-medium-pdf.ttf").toString("base64");
   const blob = await makePdf(
     {
       title: "IRM Ministries",
@@ -30,7 +30,7 @@ it("generates a real multipage PDF with a local Unicode font and long wrapped ro
 });
 
 it("generates a summary/chart-only PDF without an empty attendee table",async()=>{
- const blob=await makePdf({title:"Monthly report",filename:"report",headers:[],rows:[],summary:["Total Giving: PHP 200000.00"],charts:[{title:"Weekly Giving",data:[{label:"1-7 Nov",value:200000}],money:true}]},readFileSync("public/fonts/dm-sans-0.ttf").toString("base64"));
+ const blob=await makePdf({title:"Monthly report",filename:"report",headers:[],rows:[],summary:["Total Giving: PHP 200000.00"],charts:[{title:"Weekly Giving",data:[{label:"1-7 Nov",value:200000}],money:true}]},readFileSync("public/fonts/google-sans-flex-medium-pdf.ttf").toString("base64"));
  expect(blob.type).toBe("application/pdf");expect(blob.size).toBeGreaterThan(1000);
 });
 

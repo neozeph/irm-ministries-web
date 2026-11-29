@@ -22,8 +22,7 @@ export function AdminDrawer({ onClose, returnFocus }: { onClose: () => void; ret
         if (event.shiftKey && document.activeElement === first) { event.preventDefault(); last.focus(); }
         else if (!event.shiftKey && document.activeElement === last) { event.preventDefault(); first.focus(); }
       }}>
-      <button ref={close} className="shell-icon-button shell-drawer-close" type="button" aria-label="Close navigation" onClick={onClose}><X size={21} aria-hidden="true" /></button>
-      <AdminSidebar onNavigate={onClose} />
+      <AdminSidebar onNavigate={onClose} headerAction={<button ref={close} className="shell-icon-button shell-drawer-close" type="button" aria-label="Close navigation" onClick={onClose}><X size={21} aria-hidden="true" /></button>} />
     </div>
   </div>;
 }

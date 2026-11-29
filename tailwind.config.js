@@ -45,10 +45,10 @@ export default {
         "information-foreground": "#FFFFFF",
       },
       fontFamily: {
-        display: ["Anton", "Arial Narrow", "sans-serif"],
-        editorial: ["Georgia", "Times New Roman", "serif"],
-        serif: ["Georgia", "Times New Roman", "serif"],
-        sans: ['"DM Sans"', "sans-serif"],
+        display: ['"Google Sans Flex"', "sans-serif"],
+        editorial: ['"Google Sans Flex"', "sans-serif"],
+        serif: ['"Google Sans Flex"', "sans-serif"],
+        sans: ['"Google Sans Flex"', "sans-serif"],
       },
       fontSize: {
         display: "clamp(2rem, 4vw, 4rem)",

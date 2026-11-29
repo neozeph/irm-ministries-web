@@ -5,7 +5,7 @@ import { parseCommand } from '../supabase/functions/user-management/handler';
 const stamp = '2026-11-15T00:00:00Z';
 export const ids = { Alex: '00000000-0000-4000-8000-000000000001', Blair: '00000000-0000-4000-8000-000000000002', Casey: '00000000-0000-4000-8000-000000000003', Other: '00000000-0000-4000-8000-000000000004' };
 export const account = (name: keyof typeof ids, state: AdminAccount['state']): AdminAccount => ({
-  id: ids[name], display_name: `Fictional ${name}`, state, is_active: state === 'active',
+  id: ids[name], username: `Fictional ${name}`, state, is_active: state === 'active',
   invitation_id: state === 'provider_accepted' ? ids[name] : null,
   invitation_revision: state === 'provider_accepted' ? stamp : null,
   created_at: stamp, updated_at: stamp,
@@ -55,7 +55,7 @@ export const test = base.extend<{ api: {
         case '/rest/v1/rpc/get_my_admin_profile': return reply(route, 'Fictional Operator');
         case '/rest/v1/rpc/list_admin_accounts': {
           const filters = route.request().postDataJSON();
-          const matches = api.rows.filter(a => a.display_name.toLowerCase().includes(filters.p_search.trim().toLowerCase()) && (!filters.p_status || a.state === filters.p_status || (filters.p_status === 'group:invited' && ['pending','provider_accepted','accepted'].includes(a.state)) || (filters.p_status === 'group:inactive' && ['inactive','deactivated','cancelled','expired','failed','reconciliation'].includes(a.state))));
+          const matches = api.rows.filter(a => (a.username ?? "").toLowerCase().includes(filters.p_search.trim().toLowerCase()) && (!filters.p_status || a.state === filters.p_status || (filters.p_status === 'group:invited' && ['pending','provider_accepted','accepted'].includes(a.state)) || (filters.p_status === 'group:inactive' && ['inactive','deactivated','cancelled','expired','failed','reconciliation'].includes(a.state))));
           const total = matches.length;
           const current = Math.min(filters.p_page, Math.max(1, Math.ceil(total / filters.p_size)));
           const rows = structuredClone(matches.slice((current - 1) * filters.p_size, current * filters.p_size));
@@ -73,7 +73,7 @@ export const test = base.extend<{ api: {
             const row = api.rows.find(a => a.id === command.target);
             if (command.command !== 'invite' && (!row || command.revision !== (['resend', 'cancel', 'reissue', 'renew'].includes(command.command) ? row.invitation_revision : row.updated_at)))
               return reply(route, { message: 'Stale revision' }, 409);
-            if (command.command === 'invite') api.rows.push({ ...account('Other', 'provider_accepted'), id: command.id, invitation_id: command.id, display_name: `Fictional ${command.name}` });
+            if (command.command === 'invite') api.rows.push({ ...account('Other', 'provider_accepted'), id: command.id, invitation_id: command.id, username: null });
             if (row && command.command === 'activate') { row.state = 'active'; row.is_active = true; }
             if (row && command.command === 'deactivate') { row.state = 'deactivated'; row.is_active = false; }
             if (row && ['reissue', 'renew'].includes(command.command)) { row.state = 'provider_accepted'; row.last_operation = 'succeeded'; }
