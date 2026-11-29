@@ -48,7 +48,8 @@ for (const [change, records, tone, hint] of [
       recentMembers: [], attendanceTrend: [], givingTrend: [],
     }}));
     await page.goto('/admin');
-    await expect(page.getByText(hint, { exact: true })).toHaveClass(`metric-trend metric-trend--${tone}`);
+    if (change !== null) await expect(page.getByText(hint, { exact: true })).toHaveClass(`metric-trend metric-trend--${tone}`);
+    else await expect(page.locator('.dashboard-stat').filter({ has: page.getByText('Sunday Attendance', { exact: true }) }).locator('.metric-trend')).toHaveCount(0);
     await expect(page.locator('.dashboard-stats .stat-icon')).toHaveCount(0);
     await expect(page.getByRole('link', { name: 'Sunday Attendance', exact: true })).toHaveAttribute('href', '/admin/attendance');
     await page.screenshot({ path: `test-results/admin-dashboard-${tone}-${records}.png`, fullPage: true });

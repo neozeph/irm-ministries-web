@@ -30,6 +30,7 @@ export interface AttendanceRepository {
     memberTotal: number;
   }>;
   getService(id: string): Promise<ChurchService | null>;
+  deleteService(id: string): Promise<void>;
   createService(draft: ServiceDraft): Promise<ChurchService>;
   setPresent(
     serviceId: string,

@@ -293,6 +293,7 @@ export type Database = {
       [_ in never]: never
     }
     Functions: {
+      delete_service: { Args: { p_service_id: string }; Returns: boolean }
       begin_admin_command: {
         Args: {
           p_actor: string

@@ -1037,7 +1037,7 @@
 .dashboard-stats { grid-template-columns: repeat(4, minmax(0, 1fr)); }
 .dashboard-stat { align-items: stretch; padding: 16px; gap: 14px; min-height: 152px; }
 .dashboard-stat > div { min-width: 0; align-self: center; }
-.dashboard-stat dd { font-size: clamp(1.45rem, 2vw, 1.9rem); }
+.dashboard-stat dd { font-size: clamp(36px, 3vw, 48px); font-weight: 800; letter-spacing: -.03em; }
 .stat-icon { width: 76px; height: auto; min-height: 112px; align-self: stretch; }
 .stat-icon svg { width: 56px; height: 56px; }
 .workspace-chart { width: 100%; min-width: 0; }
@@ -1124,7 +1124,8 @@
 .service-open-mobile { display: none; }
 .service-open-link { display: inline-flex; gap: 6px; white-space: nowrap; }
 .service-datetime { margin: -8px 0 20px; color: var(--muted); }
-.service-navigation { display: flex; align-items: center; justify-content: space-between; gap: 16px; margin-bottom: 24px; }
+.service-actions { display: flex; align-items: center; gap: 8px; margin-left: auto; }
+.service-navigation { display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: 16px; margin-bottom: 24px; }
 .service-back-link { display: inline-flex; align-items: center; gap: 8px; min-height: 44px; }
 .admin-shell .attendance-heading .attendance-total, .attendance-total { padding: 10px 16px; border-radius: var(--radius-control); background: theme("colors.brand-primary"); color: theme("colors.text-inverse"); font-weight: 600; font-variant-numeric: tabular-nums; }
 .attendance-item { min-height: 64px; }
@@ -1262,7 +1263,6 @@
 }
 
 
-.metric-period { display: block; margin-top: 8px; color: theme("colors.muted"); font-size: .75rem; line-height: 1.5; }
 
 .chart-loading { display: grid; place-items: center; color: theme("colors.muted"); font-size: .875rem; }
 .attendance-chart-loading, .attendance-chart-slot { min-height: 330px; }
@@ -1334,10 +1334,9 @@
 .admin-shell .account-help .account-recovery-action { border-color: theme("colors.brand-primary"); background: theme("colors.success-surface"); color: theme("colors.brand-primary"); }
 .account-username { font-weight: 600; overflow-wrap: anywhere; }
 .account-access-guide { margin-top: 20px; }
-.account-access-guide summary, .dashboard-comparison-periods summary { cursor: pointer; min-height: 44px; align-content: center; font-weight: 600; color: theme("colors.brand-primary"); }
-.account-access-guide summary:focus-visible, .dashboard-comparison-periods summary:focus-visible { outline: 2px solid var(--focus-ring); outline-offset: 4px; }
+.account-access-guide summary { cursor: pointer; min-height: 44px; align-content: center; font-weight: 600; color: theme("colors.brand-primary"); }
+.account-access-guide summary:focus-visible { outline: 2px solid var(--focus-ring); outline-offset: 4px; }
 .account-access-guide p { color: var(--muted); }
-.dashboard-comparison-periods { display: none; }
 .mobile-page-header { min-width: 0; }
 .admin-shell .mobile-admin-toolbar { display: grid; grid-template-columns: 44px minmax(0,1fr) auto; gap: 8px; align-items: center; margin-bottom: 24px; }
 .admin-shell .mobile-page-header .page-head { display: flex; flex-wrap: nowrap; align-items: center; gap: 8px; min-height: 44px; margin: 0; }
@@ -1360,11 +1359,8 @@
   .dashboard-stats { grid-template-columns: repeat(2,minmax(0,1fr)); gap: 8px; }
   .dashboard-stat { aspect-ratio: 1; min-height: 0; padding: 12px; }
   .dashboard-stat dt { font-size: .75rem; line-height: 1.25; }
-  .dashboard-stat dd { font-size: clamp(24px,7vw,32px); line-height: 1.1; margin: 6px 0; }
+  .dashboard-stat dd { font-size: clamp(32px,9vw,40px); line-height: 1.1; margin: 6px 0; }
   .dashboard-stat p { font-size: .6875rem; line-height: 1.35; margin: 0; }
-  .dashboard-stat .metric-period { display: none; }
-  .dashboard-comparison-periods { display: block; margin: 0 0 20px; font-size: .8125rem; }
-  .dashboard-comparison-periods p { margin-top: 8px; color: var(--muted); }
   .account-help-row { align-items: flex-start; flex-direction: column; gap: 12px; padding: 16px 0; }
   .account-help-row .btn { width: 100%; }
 }

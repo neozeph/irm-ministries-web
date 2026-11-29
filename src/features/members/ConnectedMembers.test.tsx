@@ -100,7 +100,7 @@ it("shows only an acknowledged database row after save", async () => {
     within(form).getByRole("button", { name: "Save member" }),
   );
   expect(
-    await screen.findByText("Member saved to Supabase."),
+    await screen.findByText("Member saved to database"),
   ).toBeInTheDocument();
   expect(screen.getByRole("table", { name: "Members" })).toHaveTextContent(
     saved.name,

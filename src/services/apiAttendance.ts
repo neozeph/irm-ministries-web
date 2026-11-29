@@ -102,6 +102,13 @@ export const supabaseAttendanceRepository: AttendanceRepository = {
       );
     return mapService(data);
   },
+  async deleteService(id) {
+    const { data, error } = await getSupabase().rpc("delete_service", { p_service_id: id });
+    if (error?.message?.startsWith("This service has giving records."))
+      throw new Error("This service has giving records. Reassign or remove them before deleting the service.");
+    if (error || data !== true)
+      throw new Error("Deletion could not be confirmed. Refresh the services list before trying again.");
+  },
   async setPresent(serviceId, memberId, isPresent) {
     if (typeof isPresent !== "boolean")
       throw new Error("Choose a valid attendance value.");

@@ -4,7 +4,7 @@ import userEvent from "@testing-library/user-event";
 import { act, fireEvent, render, screen, within, waitFor } from "../../test/render";
 import { useQueryClient, useQuery } from "@tanstack/react-query";
 import { clearPrivateCache } from "../../services/queryClient";
-import { attendanceKeys, useCreateService } from "./useServices";
+import { attendanceKeys, useCreateService, useDeleteService } from "./useServices";
 import { useAttendanceUpdates } from "./useServiceAttendance";
 import { AttendancePage } from "./AttendancePage";
 import { ServiceAttendancePage } from "./ServiceAttendancePage";
@@ -79,6 +79,7 @@ function setup(initial = "/admin/attendance", empty = false) {
       return {rows:matches.slice((page-1)*size,page*size).map(service=>({...service,presentCount:records.filter(record=>record.serviceId===service.id&&record.isPresent).length})),total:matches.length,page,memberTotal:members.length};
     }),
     getService: vi.fn(async (id) => services.find((s) => s.id === id) ?? null),
+    deleteService: vi.fn(async (id: string) => { services = services.filter(s => s.id !== id); records = records.filter(r => r.serviceId !== id); }),
     createService: vi.fn(async (draft) => {
       const service = {
         ...draft,
@@ -323,6 +324,7 @@ it("does not restore attendance cache or success feedback after an account-cache
     rosterPage: vi.fn(),
     page: vi.fn(),
     getService: vi.fn(),
+    deleteService: vi.fn(),
     createService: vi.fn(),
     setPresent: vi.fn(
       () =>
@@ -400,7 +402,7 @@ it("filters service dates and navigates on row double click",async()=>{
 
 const cacheService:ChurchService={id:'cache-service',date:'2020-11-08',time:'08:00',createdAt:'now',presentCount:0};
 function cacheRepository(createService:AttendanceRepository['createService']):AttendanceRepository {
- return {page:vi.fn(),rosterPage:vi.fn(),getService:vi.fn(),createService,setPresent:vi.fn()};
+ return {deleteService:vi.fn(),page:vi.fn(),rosterPage:vi.fn(),getService:vi.fn(),createService,setPresent:vi.fn()};
 }
 it('013 refreshes cached dashboard/report queries after confirmed service creation',async()=>{
  let version=0;const repo=cacheRepository(async()=>{version++;return cacheService;});
@@ -425,4 +427,42 @@ it('013 ignores late service creation after clearing the private cache',async()=
  render(<Harness/>);await userEvent.click(screen.getByRole('button',{name:'Start service creation'}));await userEvent.click(screen.getByRole('button',{name:'Clear service session'}));
  await act(async()=>{finish(cacheService);await pending;});await waitFor(()=>expect(screen.getByRole('button',{name:'Start service creation'})).toBeEnabled());
  expect(cache.getQueryData(attendanceKeys.service(repo,cacheService.id))).toBeUndefined();expect(cache.getQueryCache().findAll({queryKey:['church-analytics']})).toEqual([]);expect(screen.queryByText('Service created.')).not.toBeInTheDocument();
+});
+
+it("requires confirmation, allows cancellation, and returns to services after deletion", async () => {
+ const {repo} = setup("/admin/attendance/s1");
+ await screen.findByRole("button", {name:"Delete service"});
+ await userEvent.click(screen.getByRole("button", {name:"Delete service"}));
+ const dialog = screen.getByRole("dialog");
+ expect(within(dialog).getByText(/all its attendance records/)).toBeInTheDocument();
+ await userEvent.click(within(dialog).getByRole("button", {name:"Cancel"}));
+ expect(repo.deleteService).not.toHaveBeenCalled();
+ await userEvent.click(screen.getByRole("button", {name:"Delete service"}));
+ await userEvent.click(within(screen.getByRole("dialog")).getByRole("button", {name:"Delete service"}));
+ await waitFor(()=>expect(repo.deleteService).toHaveBeenCalledWith("s1"));
+ await screen.findByText("Service deleted.");
+ expect(screen.queryByRole("dialog")).not.toBeInTheDocument();
+});
+
+it("refreshes cached reports and dashboard after deleting a service", async () => {
+ let version=0;
+ const repo=cacheRepository(vi.fn()); repo.deleteService=vi.fn(async()=>{version++;});
+ function Harness(){
+  const dashboard=useQuery({queryKey:["church-analytics","dashboard","delete-test"],queryFn:async()=>version,staleTime:Infinity});
+  const report=useQuery({queryKey:["church-analytics","report","delete-test"],queryFn:async()=>version,staleTime:Infinity});
+  const deletion=useDeleteService(repo);
+  return <><p>Dashboard: {dashboard.data}</p><p>Report: {report.data}</p><button onClick={()=>deletion.mutate("s1")}>Confirm deletion</button></>;
+ }
+ render(<Harness/>);await screen.findByText("Dashboard: 0");await screen.findByText("Report: 0");
+ await userEvent.click(screen.getByRole("button",{name:"Confirm deletion"}));
+ await screen.findByText("Dashboard: 1");await screen.findByText("Report: 1");
+});
+
+it("keeps deletion errors visible and does not leave the service after failure", async () => {
+ const {repo}=setup("/admin/attendance/s1");
+ vi.mocked(repo.deleteService).mockRejectedValueOnce(new Error("This service has giving records. Reassign or remove them before deleting the service."));
+ await userEvent.click(await screen.findByRole("button",{name:"Delete service"}));
+ await userEvent.click(within(screen.getByRole("dialog")).getByRole("button",{name:"Delete service"}));
+ expect(await screen.findByRole("alert")).toHaveTextContent("This service has giving records.");
+ expect(screen.getByRole("dialog")).toBeInTheDocument();
 });

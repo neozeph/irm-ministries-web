@@ -1,0 +1,25 @@
+import {test,expect} from './business-fixture';
+for(const width of [390,1440]) test('Delete whole service at '+width+'px',async({page,church})=>{
+ await page.setViewportSize({width,height:1000});
+ await page.goto('/admin/attendance');
+ await page.getByRole('button',{name:'Create Service',exact:true}).click();
+ const create=page.getByRole('dialog',{name:'Create Service',exact:true});
+ await create.getByLabel('Date',{exact:true}).fill('2020-11-08');
+ await create.getByLabel('Time',{exact:true}).fill('08:00');
+ await create.getByRole('button',{name:'Create Service',exact:true}).click();
+ await expect(create).toHaveCount(0);
+ const rows=await church.rows('services');
+ await page.goto('/admin/attendance/'+rows[0].id);
+ await page.getByRole('button',{name:'Delete service',exact:true}).click();
+ const dialog=page.getByRole('dialog',{name:'Delete service?',exact:true});
+ await expect(dialog).toContainText('all its attendance records');
+ expect(await page.evaluate(()=>document.documentElement.scrollWidth<=innerWidth)).toBe(true);
+ await page.screenshot({path:'test-results/delete-service-'+width+'.png',fullPage:true});
+ await dialog.getByRole('button',{name:'Cancel',exact:true}).click();
+ expect(await church.rows('services')).toHaveLength(1);
+ await page.getByRole('button',{name:'Delete service',exact:true}).click();
+ await dialog.getByRole('button',{name:'Delete service',exact:true}).click();
+ await expect(page).toHaveURL(/\/admin\/attendance$/);
+ expect(await church.rows('services')).toHaveLength(0);
+ expect((await church.rows('audit_logs')).some(row=>row.action==='service.deleted')).toBe(true);
+});

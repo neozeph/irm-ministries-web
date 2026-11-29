@@ -16,6 +16,7 @@ const rpcArguments: Record<string, string[]> = {
   delete_giving: ['p_id','p_expected_updated_at'],
   church_report_page: ['p_month','p_page','p_size'],
   export_church_rows: ['p_kind','p_from','p_to','p_search','p_group','p_status','p_service_id','p_offset','p_size'],
+  delete_service: ['p_service_id'],
   delete_member: ['p_member_id','p_expected_updated_at'],
 };
 
