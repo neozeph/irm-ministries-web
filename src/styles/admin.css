@@ -1273,8 +1273,8 @@
 }
 
 /* Compact data rows. Keep the rest of the workspace controls unchanged. */
-.admin-shell .demo-table thead th { padding: 8px 12px; }
-.admin-shell .panel .demo-table tbody :is(th, td) { padding: 6px 12px; }
+.admin-shell .demo-table thead th { padding: 10px 12px; }
+.admin-shell .panel .demo-table tbody :is(th, td) { padding: 8px 12px; }
 .admin-shell .demo-table .btn { min-height: 36px; padding-block: 6px; }
 .admin-shell .demo-table .member-avatar { width: 28px; height: 28px; }
 .admin-shell .demo-table .demo-status { padding: 2px 6px; white-space: nowrap; }
@@ -1301,26 +1301,26 @@
 .password-match-status.is-match { color: theme("colors.success"); }
 .password-match-status.is-mismatch { color: theme("colors.destructive"); }
 
-/* Dense directory and attendance rows; touch targets remain full size. */
-.admin-shell :is(.member-directory-panel, .services-panel) .demo-table tbody :is(th, td) { padding: 2px 10px; }
-.admin-shell :is(.member-directory-panel, .services-panel) .demo-table thead th { padding-block: 6px; }
+/* Comfortable directory and attendance rows with full-size touch targets. */
+.admin-shell :is(.member-directory-panel, .services-panel) .demo-table tbody :is(th, td) { padding: 8px 10px; }
+.admin-shell :is(.member-directory-panel, .services-panel) .demo-table thead th { padding-block: 10px; }
 .admin-shell .member-directory-panel .member-identity { gap: 8px; }
-.admin-shell .member-directory-panel .shell-icon-button { width: 32px; height: 32px; min-height: 32px; padding: 4px; }
-.admin-shell .services-panel .demo-table .btn { min-height: 32px; padding-block: 4px; }
-.admin-shell .attendance-item { padding: 1px 10px; gap: 8px; }
+.admin-shell .member-directory-panel .shell-icon-button { width: 36px; height: 36px; min-height: 36px; padding: 6px; }
+.admin-shell .services-panel .demo-table .btn { min-height: 36px; padding-block: 6px; }
+.admin-shell .attendance-item { padding: 4px 12px; gap: 10px; }
 .admin-shell .attendance-item .member-avatar { width: 28px; height: 28px; font-size: .75rem; }
-.admin-shell .attendance-item .checkbox-control { min-height: 32px; min-width: 32px; }
-.admin-shell .attendance-grid { row-gap: 6px; }
+.admin-shell .attendance-item .checkbox-control { min-height: 44px; min-width: 44px; }
+.admin-shell .attendance-grid { row-gap: 8px; }
 @media (min-width: 641px) {
   .admin-shell .services-panel .service-date,
   .admin-shell .services-panel .service-time { display: inline; }
   .admin-shell .services-panel .service-time { margin: 0 0 0 10px; white-space: nowrap; }
 }
 @media (max-width: 640px), (pointer: coarse) {
-  .admin-shell :is(.member-directory-panel, .services-panel) .demo-table tbody :is(th, td) { padding: 0 8px; }
+  .admin-shell :is(.member-directory-panel, .services-panel) .demo-table tbody :is(th, td) { padding: 6px 8px; }
   .admin-shell .member-directory-panel .shell-icon-button { width: 44px; height: 44px; min-height: 44px; }
   .admin-shell .services-panel .demo-table .btn { min-height: 44px; }
-  .admin-shell .attendance-item { padding-block: 0; }
+  .admin-shell .attendance-item { padding-block: 4px; }
   .admin-shell .attendance-item .checkbox-control { min-height: 44px; min-width: 44px; }
 }
 
@@ -1378,3 +1378,33 @@ h3, h4, h5, h6 { font-weight: 700; }
 .admin-modal .modal-heading h2, .admin-shell .group-card h2 { font-weight: 800; }
 .admin-shell .mobile-page-header .page-head h1 { font-size: clamp(18px, 4.8vw, 24px); letter-spacing: -.025em; }
 @media (min-width: 641px) { .admin-shell .mobile-page-header .page-head h1 { font-size: 24px; } }
+
+/* Group count borders use the group's dark ink, independent of paragraph text. */
+.group-kababaihan { --group-ink: var(--group-red-text); }
+.group-kalalakihan { --group-ink: var(--group-blue-text); }
+.group-ymo { --group-ink: var(--group-yellow-text); }
+.group-ywap { --group-ink: var(--group-green-text); }
+.group-kidz { --group-ink: var(--group-violet-text); }
+.admin-shell .panel.group-card .group-count { color: var(--group-ink); border-color: var(--group-ink); width: max-content; min-width: 64px; padding-inline: 10px; }
+.admin-shell .sidebar-brand-title { font-size: 1rem; font-weight: 700; min-width: 0; overflow: hidden; text-overflow: ellipsis; }
+.admin-shell .shell-sidebar-brand { gap: 8px; }
+.admin-shell .sidebar-brand-identity { flex: 1; gap: 8px; }
+
+.member-profile-top { display: grid; grid-template-columns: 80px minmax(0, 1fr) auto; grid-template-areas: "avatar name status" "avatar group status"; gap: 8px 20px; }
+.member-profile-top > .member-avatar { grid-area: avatar; }
+.member-profile-identity, .member-profile-tags { display: contents; }
+.member-profile-top h3 { grid-area: name; align-self: end; margin: 0; }
+.member-profile-top .group-tag { grid-area: group; justify-self: start; align-self: start; }
+.member-profile-top .demo-status { grid-area: status; justify-self: end; align-self: start; }
+@media (max-width: 640px) {
+  .admin-shell .panel.group-card .group-count { min-width: 42px; padding-inline: 6px; }
+  .admin-shell .member-directory-panel .demo-table { width: 100%; min-width: 0; table-layout: fixed; }
+  .member-directory-panel .demo-table tr > :is(:nth-child(3), :nth-child(4), :nth-child(5)) { display: none; }
+  .admin-shell .member-directory-panel .demo-table tr > :nth-child(2) { width: 86px; padding-inline: 4px; }
+  .admin-shell .member-directory-panel .demo-table tr > :last-child { width: 52px; padding-inline: 4px; text-align: right; }
+  .admin-shell .member-directory-panel .member-identity { gap: 6px; overflow-wrap: anywhere; }
+  .member-profile-top { grid-template-columns: 56px minmax(0,1fr); grid-template-areas: "avatar name" "tags tags"; gap: 12px; }
+  .member-profile-top h3 { align-self: center; font-size: 1.125rem; line-height: 1.3; }
+  .member-profile-tags { grid-area: tags; display: flex; flex-wrap: wrap; align-items: center; gap: 8px; }
+  .member-profile-top .demo-status { align-self: center; }
+}
