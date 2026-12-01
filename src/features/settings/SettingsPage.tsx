@@ -81,7 +81,6 @@ export function SettingsPage({
       queryFn: () => repository.load(),
     });
   const [busy, setBusy] = useState(false),
-    [error, setError] = useState(""),
     [backup, setBackup] = useState<ChurchBackup>(),
     [preview, setPreview] = useState<RestorePreview>(),
     [mode, setMode] = useState<"restore" | "erase">(),
@@ -100,7 +99,6 @@ export function SettingsPage({
     if (lock.current) return;
     lock.current = true;
     setBusy(true);
-    setError("");
     const epoch = privateCacheEpoch(client);
     try {
       await task();
@@ -109,12 +107,15 @@ export function SettingsPage({
       toast.success(message);
       close();
     } catch (failure) {
-      if (epoch === privateCacheEpoch(client))
-        setError(
+      if (epoch === privateCacheEpoch(client)) {
+        close();
+        toast.error(
           failure instanceof BackupValidationError
             ? failure.message
             : "Operation could not be confirmed. Refresh and check saved records before retrying.",
+          { duration: 10000 },
         );
+      }
     } finally {
       lock.current = false;
       setBusy(false);
@@ -125,11 +126,6 @@ export function SettingsPage({
     : 0;
   return (
     <WorkspacePage connected title="Settings" description="">
-      {error && (
-        <p role="alert" className="field-error">
-          {error}
-        </p>
-      )}
       {query.isPending ? (
         <p role="status">Loading church profile…</p>
       ) : query.isError || !query.data ? (
@@ -194,12 +190,11 @@ export function SettingsPage({
                   const selected = e.target.files?.[0];
                   e.target.value = "";
                   if (!selected) return;
-                  setError("");
                   setBackup(undefined);
                   setPreview(undefined);
                   setRestoreProfile(false);
                   if (selected.size > BACKUP_MAX_BYTES) {
-                    setError("Choose a backup smaller than 20 MB.");
+                    toast.error("Choose a backup smaller than 20 MB.");
                     return;
                   }
                   const epoch = privateCacheEpoch(client);
@@ -214,7 +209,7 @@ export function SettingsPage({
                     setMode("restore");
                   } catch (failure) {
                     if (epoch !== privateCacheEpoch(client)) return;
-                    setError(
+                    toast.error(
                       failure instanceof BackupValidationError
                         ? failure.message
                         : "Backup is invalid or could not be checked. Nothing was restored.",
@@ -237,7 +232,6 @@ export function SettingsPage({
                 disabled={busy}
                 onClick={() => {
                   setPhrase("");
-                  setError("");
                   setMode("erase");
                 }}
               >
@@ -312,11 +306,6 @@ export function SettingsPage({
               value={phrase}
               onChange={(e) => setPhrase(e.target.value)}
             />
-            {error && (
-              <p role="alert" className="field-error">
-                {error}
-              </p>
-            )}
             <div className="member-form-actions">
               <Button variant="quiet" disabled={busy} onClick={close}>
                 Cancel

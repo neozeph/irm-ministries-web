@@ -1,3 +1,4 @@
+import { recordReport } from "../utils/recordReport";
 import { getSupabase } from "./supabase";
 import { exportSheet, type ExportSheet } from "../utils/exports";
 export interface ExportFilters {
@@ -66,6 +67,7 @@ export async function exportRecords(
     filename: `irm-${kind}-${filters.serviceId ? "service-" : ""}${filters.from || new Date().toISOString().slice(0, 10)}`,
     ...data,
     ...metadata,
+    ...(format === "pdf" ? recordReport(kind, data) : {}),
   };
   await exportSheet(sheet, format, allowed);
 }

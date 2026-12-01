@@ -135,3 +135,10 @@ it('erase preserves protected records and restored administrators retain dashboa
     await expect(db.query('select public.church_dashboard()')).rejects.toThrow();
     await expect(db.query('select public.download_church_backup()')).rejects.toThrow();
 });
+
+it('uses explicit record predicates for the hosted erase safety guard', async () => {
+ const definition=(await db.query<{definition:string}>("select pg_get_functiondef('public.erase_church_records(text)'::regprocedure) as definition")).rows[0].definition;
+ const deletes=definition.match(/delete from public\.[a-z_]+[^;]*;/gi) ?? [];
+ expect(deletes).toHaveLength(4);
+ for(const statement of deletes) expect(statement).toMatch(/where\s+id\s+is\s+not\s+null/i);
+});

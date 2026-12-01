@@ -41,3 +41,5 @@ Each implemented spec includes a short beginner explanation. All 15 specs in thi
 - [032 — Delete an entire service](032-delete-entire-service.spec.md)
 
 - [033 — Dashboard test expectations](033-dashboard-test-expectations.spec.md)
+
+- [034 — PDF reports and erase feedback](034-pdf-reports-and-erase-feedback.spec.md)

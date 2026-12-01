@@ -118,7 +118,7 @@ it("changes report period, displays fourth metric and builds data-based PDF sect
   expect(pdf.rows).toEqual([]);
   expect(pdf.headers).toEqual([]);
   expect(pdf.tableTitle).toBeUndefined();
-  expect(JSON.stringify(pdf)).not.toContain("Ana Santos");
+  expect(pdf.tables?.find(t=>t.title==="Faithful Attendees")?.rows).toEqual([["Ana Santos","YWAP",2]]);
   expect(pdf.filename).toBe("irm-monthly-report-2026-11");
 });
 

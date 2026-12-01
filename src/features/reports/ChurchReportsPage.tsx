@@ -19,6 +19,7 @@ import { groupClasses } from "../../ui/GroupTag";
 import { manilaToday } from "../members/memberValidation";
 import { formatMoney, formatCompactMoney, formatDemoDate } from "../../utils/formatters";
 import { exportSheet, type ExportSheet } from "../../utils/exports";
+import { loadReportExport } from "./reportExport";
 import { exportRecords } from "../../services/apiExports";
 import type { AnalyticsRepository, ChurchReport } from "./analyticsTypes";
 export function reportSheet(r: ChurchReport): ExportSheet {
@@ -34,6 +35,13 @@ export function reportSheet(r: ChurchReport): ExportSheet {
     ],
     headers: [],
     rows: [],
+    tables: [
+      { title: "Giving by Type", headers: ["Type", "Amount (PHP)"], rows: r.byType.map(d => [d.label, d.value.toFixed(2)]) },
+      { title: "Giving by Method", headers: ["Method", "Amount (PHP)"], rows: r.byMethod.map(d => [d.label, d.value.toFixed(2)]) },
+      { title: "Weekly Giving", headers: ["Week", "Amount (PHP)"], rows: r.weeklyGiving.map(d => [d.label, d.value.toFixed(2)]) },
+      { title: "Attendance per Service", headers: ["Date", "Time", "Present"], rows: r.services.map(s => [s.date, s.time, s.count]) },
+      { title: "Faithful Attendees", headers: ["Member", "Group", "Services Attended"], rows: r.topAttendees.map(m => [m.name, m.group, m.count]) },
+    ],
     charts: [
       { title: "Giving by Type", data: r.byType, money: true },
       { title: "Giving by Method", data: r.byMethod, money: true },
@@ -109,11 +117,9 @@ export function ChurchReportsPage({
             setError("");
             try {
               const epoch = privateCacheEpoch(client);
-              await exportSheet(
-                reportSheet(r),
-                "pdf",
-                () => epoch === privateCacheEpoch(client),
-              );
+              const allowed = () => epoch === privateCacheEpoch(client);
+              const report = await loadReportExport(repository, date, allowed);
+              if (report) await exportSheet(reportSheet(report), "pdf", allowed);
             } catch {
               setError("Report export failed. Retry.");
             } finally {
