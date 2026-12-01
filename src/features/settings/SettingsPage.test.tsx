@@ -123,3 +123,16 @@ it("rejects unknown versions and credential-bearing backup fields", () => {
     parseBackup(JSON.stringify({ ...backup, auth: { token: "not-real" } })),
   ).toThrow();
 });
+
+it("shows failed erase feedback once in a visible toast after closing confirmation", async () => {
+ const r=repo();vi.mocked(r.erase).mockRejectedValueOnce(new Error("private server detail"));
+ render(<SettingsPage repository={r}/>);
+ await userEvent.click(await screen.findByRole("button",{name:"Erase All Records"}));
+ await userEvent.type(screen.getByLabelText(/Type ERASE CHURCH RECORDS/),"ERASE CHURCH RECORDS");
+ await userEvent.click(screen.getByRole("button",{name:"Erase records"}));
+ const feedback=await screen.findByText("Operation could not be confirmed. Refresh and check saved records before retrying.");
+ expect(feedback.closest(".app-toast")).not.toBeNull();
+ expect(screen.getAllByText(feedback.textContent!)).toHaveLength(1);
+ expect(screen.queryByRole("dialog",{name:"Erase church records?"})).not.toBeInTheDocument();
+ expect(screen.queryByText("private server detail")).not.toBeInTheDocument();
+});

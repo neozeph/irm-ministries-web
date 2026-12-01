@@ -3,6 +3,11 @@ import { render, screen, within, waitFor, fireEvent } from "../../test/render";
 import userEvent from "@testing-library/user-event";
 import { GivingPage } from "./GivingPage";
 import type { GivingRecord, GivingRepository, GivingFilters } from "./types";
+// Keep November fixtures inside the initial month filter, regardless of today's date.
+vi.mock("../members/memberValidation", async importOriginal => ({
+  ...await importOriginal<typeof import("../members/memberValidation")>(),
+  manilaToday: () => "2026-11-19",
+}));
 const row: GivingRecord = {
   id: "receipt-1",
   date: "2026-11-11",
