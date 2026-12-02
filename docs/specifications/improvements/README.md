@@ -49,3 +49,5 @@ Each implemented spec includes a short beginner explanation. All 15 specs in thi
 - [036 — Operator account deletion](036-operator-account-deletion.spec.md)
 
 - [037 — ws security patch](037-ws-security-patch.spec.md)
+
+- [038 — Typecheck and CI warnings](038-typecheck-and-ci-warnings.spec.md)

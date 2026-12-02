@@ -4,7 +4,8 @@ import userEvent from "@testing-library/user-event";
 import { render, screen, waitFor } from "../../test/render";
 import { SidebarAccount } from "./SidebarAccount";
 import { AdminSidebar } from "./AdminSidebar";
-const rpc = vi.fn(async (name: string) => ({ data: name === "get_my_admin_profile" ? "voltaire" : false, error: null })),
+type RpcResult = { data: string | boolean | null; error: { message: string } | null };
+const rpc = vi.fn(async (name: string): Promise<RpcResult> => ({ data: name === "get_my_admin_profile" ? "voltaire" : false, error: null })),
   signOut = vi.fn(async () => ({ error: null }));
 vi.mock("../../services/supabase", () => ({
   getSupabase: () => ({ rpc, auth: { signOut } }),
