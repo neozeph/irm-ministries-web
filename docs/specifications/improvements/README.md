@@ -47,3 +47,5 @@ Each implemented spec includes a short beginner explanation. All 15 specs in thi
 - [035 — Administrator role labels](035-administrator-role-labels.spec.md)
 
 - [036 — Operator account deletion](036-operator-account-deletion.spec.md)
+
+- [037 — ws security patch](037-ws-security-patch.spec.md)
