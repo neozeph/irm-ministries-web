@@ -89,3 +89,20 @@ it('records an allowlisted provider category without exposing provider details',
  expect(await(await send()).json()).toEqual({status:'failed'});
  expect(deps.finish).toHaveBeenCalledWith('verified-actor',id,'failed',undefined,'rate_limited');
 });
+
+it("deletes only the server-reserved Auth identity after typed confirmation",async()=>{
+ const {deps,send}=setup();deps.deleteUser=vi.fn(async()=>{});deps.finishDeletion=vi.fn(async()=>{});
+ vi.mocked(deps.begin).mockResolvedValue({execute:true,status:'pending',auth_user_id:'server-target'});
+ const deletion={id,command:'delete',target:id,revision:'2026-12-02T00:00:00Z',reason:'Remove test account',confirmation:'DELETE ACCOUNT'};
+ expect(await(await send(deletion)).json()).toEqual({status:'succeeded'});
+ expect(deps.deleteUser).toHaveBeenCalledWith('server-target');expect(deps.invite).not.toHaveBeenCalled();
+ expect(deps.finishDeletion).toHaveBeenCalledWith('verified-actor',id,'succeeded');
+ expect((await send({...deletion,confirmation:'delete'})).status).toBe(400);
+});
+it("does not retry an ambiguous Auth deletion",async()=>{
+ const {deps,send}=setup();deps.deleteUser=vi.fn(async()=>{throw new Error('timeout');});deps.finishDeletion=vi.fn(async()=>{});
+ vi.mocked(deps.begin).mockResolvedValue({execute:true,status:'pending',auth_user_id:'server-target'});
+ const response=await send({id,command:'delete',target:id,revision:'2026-12-02T00:00:00Z',reason:'Remove test',confirmation:'DELETE ACCOUNT'});
+ expect(await response.json()).toEqual({status:'reconciliation'});expect(deps.deleteUser).toHaveBeenCalledTimes(1);
+ expect(deps.finishDeletion).toHaveBeenCalledWith('verified-actor',id,'reconciliation');
+});

@@ -5,7 +5,7 @@ import { test as base, expect } from './fixtures';
 const admin = '11111111-1111-4111-8111-111111111111';
 type Row = Record<string, unknown>;
 const rpcArguments: Record<string, string[]> = {
-  get_admin_access: [], get_my_admin_profile: [], church_dashboard: [], member_group_summary: [],
+  user_management_access: [], get_admin_access: [], get_my_admin_profile: [], church_dashboard: [], member_group_summary: [],
   list_member_page: ['p_search','p_group','p_status','p_page','p_size'],
   list_service_page: ['p_page','p_size'],
   list_service_period_page: ['p_from','p_to','p_page','p_size'],

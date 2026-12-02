@@ -25,8 +25,9 @@ export const usersRepository: UsersRepository = {
         !(a.invitation_id === null || typeof a.invitation_id === "string") || !(a.invitation_revision === null || typeof a.invitation_revision === "string") ||
         !(a.last_operation == null || ["pending", "succeeded", "failed", "reconciliation"].includes(a.last_operation))))
       throw new Error("Administrator accounts unavailable. Verify the reviewed User Management migration before retrying.");
+    if (p.rows.some(a => (a.is_system_operator !== undefined && typeof a.is_system_operator !== "boolean") || (a.can_delete !== undefined && typeof a.can_delete !== "boolean"))) throw new Error("Administrator roles unavailable.");
     // Explicit allowlist: even an unexpected server field cannot enter the view/cache.
-    return { total: p.total, page: p.page, operator: p.operator, rows: p.rows.map(a => ({ id: a.id, username: a.username, is_active: a.is_active,
+    return { total: p.total, page: p.page, operator: p.operator, rows: p.rows.map(a => ({ ...(typeof a.can_delete === "boolean" ? { can_delete: a.can_delete } : {}), ...(typeof a.is_system_operator === "boolean" ? { is_system_operator: a.is_system_operator } : {}), id: a.id, username: a.username, is_active: a.is_active,
       state: a.state, invitation_id: a.invitation_id, invitation_revision: a.invitation_revision, last_operation: a.last_operation ?? null, created_at: a.created_at, updated_at: a.updated_at })) };
   },
   async command(c) {

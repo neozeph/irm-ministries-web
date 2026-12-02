@@ -4,7 +4,7 @@ for(const width of [390,1440]) test(`password recovery belongs to account help a
  expect(api.commands).toEqual([]);await page.setViewportSize({width,height:900});await page.goto('/admin/users');
  const help=page.getByRole('region',{name:'Account help'});await expect(help).toBeVisible();
  await expect(help.getByRole('link',{name:'Password recovery',exact:true})).toHaveAttribute('href','/admin/forgot-password');
- await expect(page.getByText('Fictional Alex',{exact:true})).toBeVisible();
+ await expect(page.getByRole('row',{name:/Fictional Alex/})).toBeVisible();
  const accounts=await page.getByRole('region',{name:'Administrator accounts',exact:true}).boundingBox();const box=await help.boundingBox();expect(box!.y).toBeGreaterThanOrEqual(accounts!.y+accounts!.height);
  expect(await page.evaluate(()=>document.documentElement.scrollWidth<=innerWidth)).toBe(true);
  await help.scrollIntoViewIfNeeded();
@@ -108,7 +108,7 @@ test('last active administrator denial preserves active status', async ({ page, 
   await expect(page.getByRole('alert')).toContainText('Unable to confirm this change');
   const row = page.getByRole('row', { name: /Fictional Alex/ });
 
-  await expect(row.getByRole('cell').first()).toHaveText('Active');
+  await expect(row.getByRole('cell', { name: 'Active', exact: true })).toHaveText('Active');
   await expect(row.getByRole('button', { name: 'Deactivate', exact: true })).toBeVisible();
   await expect(page.getByText(/Invitation requested|Changes saved/)).toHaveCount(0);
 });

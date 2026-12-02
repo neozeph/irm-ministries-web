@@ -43,3 +43,13 @@ Each implemented spec includes a short beginner explanation. All 15 specs in thi
 - [033 — Dashboard test expectations](033-dashboard-test-expectations.spec.md)
 
 - [034 — PDF reports and erase feedback](034-pdf-reports-and-erase-feedback.spec.md)
+
+- [035 — Administrator role labels](035-administrator-role-labels.spec.md)
+
+- [036 — Operator account deletion](036-operator-account-deletion.spec.md)
+
+- [037 — ws security patch](037-ws-security-patch.spec.md)
+
+- [038 — Typecheck and CI warnings](038-typecheck-and-ci-warnings.spec.md)
+
+- [039 — Account browser selectors](039-account-browser-selectors.spec.md)

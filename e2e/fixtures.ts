@@ -5,7 +5,7 @@ import { parseCommand } from '../supabase/functions/user-management/handler';
 const stamp = '2026-11-15T00:00:00Z';
 export const ids = { Alex: '00000000-0000-4000-8000-000000000001', Blair: '00000000-0000-4000-8000-000000000002', Casey: '00000000-0000-4000-8000-000000000003', Other: '00000000-0000-4000-8000-000000000004' };
 export const account = (name: keyof typeof ids, state: AdminAccount['state']): AdminAccount => ({
-  id: ids[name], username: `Fictional ${name}`, state, is_active: state === 'active',
+  can_delete: name !== "Alex" && ["accepted", "inactive", "deactivated"].includes(state), is_system_operator: name === "Alex", id: ids[name], username: `Fictional ${name}`, state, is_active: state === 'active',
   invitation_id: state === 'provider_accepted' ? ids[name] : null,
   invitation_revision: state === 'provider_accepted' ? stamp : null,
   created_at: stamp, updated_at: stamp,
@@ -52,6 +52,7 @@ export const test = base.extend<{ api: {
           api.signedIn = true;
           return reply(route, { access_token: 'fictional-access-token', refresh_token: 'fictional-refresh-token', expires_in: 3600, token_type: 'bearer', user: { ...user, id: api.userId } });
         case '/rest/v1/rpc/get_admin_access': return reply(route, api.approved ? [{ is_active: api.active }] : []);
+        case '/rest/v1/rpc/user_management_access': return reply(route, api.operator && api.active && api.approved);
         case '/rest/v1/rpc/get_my_admin_profile': return reply(route, 'Fictional Operator');
         case '/rest/v1/rpc/list_admin_accounts': {
           const filters = route.request().postDataJSON();
@@ -74,6 +75,7 @@ export const test = base.extend<{ api: {
             if (command.command !== 'invite' && (!row || command.revision !== (['resend', 'cancel', 'reissue', 'renew'].includes(command.command) ? row.invitation_revision : row.updated_at)))
               return reply(route, { message: 'Stale revision' }, 409);
             if (command.command === 'invite') api.rows.push({ ...account('Other', 'provider_accepted'), id: command.id, invitation_id: command.id, username: null });
+            if (row && command.command === 'delete') api.rows = api.rows.filter(account => account.id !== row.id);
             if (row && command.command === 'activate') { row.state = 'active'; row.is_active = true; }
             if (row && command.command === 'deactivate') { row.state = 'deactivated'; row.is_active = false; }
             if (row && ['reissue', 'renew'].includes(command.command)) { row.state = 'provider_accepted'; row.last_operation = 'succeeded'; }

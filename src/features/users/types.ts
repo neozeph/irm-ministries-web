@@ -3,6 +3,8 @@ export type AccountState = typeof accountStates[number];
 export interface AdminAccount {
   id: string;
   username: string | null;
+  is_system_operator?: boolean;
+  can_delete?: boolean;
   is_active: boolean;
   state: AccountState;
   invitation_id: string | null;
@@ -15,11 +17,12 @@ export interface AccountPage { rows: AdminAccount[]; total: number; page: number
 export interface AccountFilters { search: string; status: string; page: number }
 export interface AccountCommand {
   id: string;
-  command: "invite" | "reissue" | "renew" | "resend" | "cancel" | "activate" | "deactivate";
+  command: "invite" | "reissue" | "renew" | "resend" | "cancel" | "activate" | "deactivate" | "delete";
   target?: string;
   revision?: string;
   email?: string;
   reason?: string;
+  confirmation?: string;
 }
 export interface UsersRepository {
   list(filters: AccountFilters): Promise<AccountPage>;

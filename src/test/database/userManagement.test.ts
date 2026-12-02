@@ -373,3 +373,55 @@ it('reserves only one of two queued reissues with the same revision',async()=>{
  expect(attempts.filter(r=>r.status==='fulfilled')).toHaveLength(1);expect(attempts.filter(r=>r.status==='rejected')).toHaveLength(1);
  await db.exec('reset role');expect((await db.query("select id from private.admin_operations where command='reissue' and status='pending'")).rows).toHaveLength(1);
 });
+
+it("labels the designated operator without exposing private identifiers",async()=>{
+ await caller(peer);
+ const result=(await db.query<{r:{rows:{is_system_operator:boolean}[]}}>("select public.list_admin_accounts() r")).rows[0].r;
+ expect(result.rows.filter(row=>row.is_system_operator)).toHaveLength(1);
+ expect(result.rows.every(row=>typeof row.is_system_operator==="boolean")).toBe(true);
+ expect(JSON.stringify(result)).not.toContain("auth_user_id");
+});
+
+it("hard-deletes a prepared inactive account while preserving attributed history",async()=>{
+ await caller(peer);await db.exec("insert into public.members(full_name,category_code) values('Deletion history test','YWAP')");
+ await db.exec("reset role");
+ const profile=(await db.query<{id:string;revision:string}>("select id,updated_at::text revision from public.profiles where auth_user_id=$1",[peer])).rows[0];
+ await db.exec("update public.profiles set is_active=false where id='"+profile.id+"'");
+ const rev=(await db.query<{revision:string}>("select updated_at::text revision from public.profiles where id=$1",[profile.id])).rows[0].revision;
+ await db.query("insert into private.admin_operations(id,actor,command,request,status)values($1,$2,'invite','{}','succeeded')",[id(90),peer]);
+ const auditBefore=(await db.query("select id from public.audit_logs")).rows;
+ await caller(actor,"service_role");
+ const begun=(await db.query<{r:{execute:boolean;auth_user_id:string}}>("select public.begin_admin_deletion($1,$2,$3,$4,$5,$6) r",[actor,id(91),profile.id,rev,'Remove test account','DELETE ACCOUNT'])).rows[0].r;
+ expect(begun).toMatchObject({execute:true,auth_user_id:peer});
+ await db.exec("reset role");await db.query("delete from auth.users where id=$1",[peer]);
+ await caller(actor,"service_role");await db.query("select public.finish_admin_deletion($1,$2,$3)",[actor,id(91),'succeeded']);
+ await db.exec("reset role");
+ expect((await db.query("select id from public.audit_logs")).rows).toEqual(expect.arrayContaining(auditBefore));
+ expect((await db.query("select actor from private.admin_operations where id=$1",[id(90)])).rows).toEqual([{actor:peer}]);
+ const archived=(await db.query<{auth_user_id:string|null;historical_auth_user_id:string;is_active:boolean;deleted_at:unknown}>("select auth_user_id,historical_auth_user_id,is_active,deleted_at from public.profiles where id=$1",[profile.id])).rows[0];
+ expect(archived).toMatchObject({auth_user_id:null,historical_auth_user_id:peer,is_active:false});expect(archived.deleted_at).not.toBeNull();
+ await caller(actor);const listing=(await db.query<{r:{rows:{id:string}[]}}>("select public.list_admin_accounts() r")).rows[0].r;
+ expect(listing.rows.some(row=>row.id===profile.id)).toBe(false);
+ await db.exec("reset role");await expect(db.query("update public.profiles set is_active=true where id=$1",[profile.id])).rejects.toThrow();
+});
+it("does not allow direct Auth deletion without a prepared operation",async()=>{
+ await db.exec("reset role");await expect(db.query("delete from auth.users where id=$1",[peer])).rejects.toThrow();
+});
+
+it("denies unsafe deletion requests and verifies provider completion",async()=>{
+ await db.exec("reset role");const profile=(await db.query<{id:string;revision:string}>("select id,updated_at::text revision from public.profiles where auth_user_id=$1",[peer])).rows[0];
+ await caller(actor,'service_role');
+ const sql="select public.begin_admin_deletion($1,$2,$3,$4,$5,$6) r";
+ await expect(db.query(sql,[actor,id(93),profile.id,profile.revision,'Remove test','DELETE ACCOUNT'])).rejects.toThrow(/Deactivate/);
+ await db.exec("reset role;update public.profiles set is_active=false where id='"+profile.id+"'");
+ const rev=(await db.query<{revision:string}>("select updated_at::text revision from public.profiles where id=$1",[profile.id])).rows[0].revision;
+ await caller(actor,'service_role');
+ await expect(db.query(sql,[peer,id(93),profile.id,rev,'Remove test','DELETE ACCOUNT'])).rejects.toThrow(/System Operator/);
+ await expect(db.query(sql,[actor,id(93),profile.id,rev,'Remove test','delete'])).rejects.toThrow(/confirmation/);
+ await expect(db.query(sql,[actor,id(93),profile.id,profile.revision,'Remove test','DELETE ACCOUNT'])).rejects.toThrow(/reload/);
+ const args=[actor,id(93),profile.id,rev,'Remove test','DELETE ACCOUNT'];await db.query(sql,args);
+ expect((await db.query<{r:{execute:boolean;status:string}}>(sql,args)).rows[0].r).toEqual({execute:false,status:'pending'});
+ await expect(db.query("select public.finish_admin_deletion($1,$2,'succeeded')",[actor,id(93)])).rejects.toThrow(/not confirmed/);
+ await db.exec("reset role");await expect(db.query("update public.profiles set is_active=true where id=$1",[profile.id])).rejects.toThrow(/reconciliation/);
+ await caller(actor);await expect(db.query(sql,args)).rejects.toThrow(/permission denied/);
+});

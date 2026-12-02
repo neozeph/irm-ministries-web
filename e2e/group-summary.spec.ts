@@ -10,7 +10,7 @@ async function action(page:Page,name:string,label:string){
 for(const width of [390,1440])test('Spec 008 groups use one bounded real SQL summary at '+width+'px',async({page,church})=>{
  await page.setViewportSize({width,height:1000});await church.seedDashboardVisitors();
  const reads:string[]=[],bodies:Promise<Buffer>[]=[];
- page.on('request',request=>{const path=new URL(request.url()).pathname;if(path.startsWith('/rest/v1/')&&!['get_admin_access','get_my_admin_profile'].includes(path.split('/').at(-1)!))reads.push(path);});
+ page.on('request',request=>{const path=new URL(request.url()).pathname;if(path.startsWith('/rest/v1/')&&!['get_admin_access','get_my_admin_profile','user_management_access'].includes(path.split('/').at(-1)!))reads.push(path);});
  page.on('response',response=>{if(response.url().endsWith('/member_group_summary'))bodies.push(response.body());});
  await page.goto('/admin/groups');
  const group=page.getByRole('region',{name:'YWAP',exact:true});
