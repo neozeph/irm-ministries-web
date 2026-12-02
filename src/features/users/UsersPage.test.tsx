@@ -6,7 +6,7 @@ import { clearPrivateCache } from "../../services/queryClient";
 import userEvent from "@testing-library/user-event";
 import { UsersPage } from "./UsersPage";
 import type { AccountPage, UsersRepository } from "./types";
-const account = { id: "11111111-1111-4111-8111-111111111111", username: "Test Admin", is_active: true, state: "active" as const,
+const account = { is_system_operator: false, id: "11111111-1111-4111-8111-111111111111", username: "Test Admin", is_active: true, state: "active" as const,
   invitation_id: null, invitation_revision: null, created_at: "2026-11-01T00:00:00Z", updated_at: "2026-11-01T00:00:00Z" };
 function repository(operator = true): UsersRepository {
   return { list: vi.fn(async () => ({ rows: [account], total: 11, page: 1, operator })), command: vi.fn(async () => "succeeded" as const) };
@@ -136,4 +136,28 @@ it('010 cancels a pending search timer when the account page unmounts',async()=>
   view.unmount();await act(async()=>{await vi.advanceTimersByTimeAsync(300);});
   expect(repo.list).toHaveBeenCalledTimes(1);expect(repo.command).not.toHaveBeenCalled();
  }finally{vi.useRealTimers();}
+});
+
+it("shows role separately from account status",async()=>{
+ const repo=repository();vi.mocked(repo.list).mockResolvedValue({rows:[{...account,is_system_operator:true}],total:1,page:1,operator:true});
+ mount(repo);const row=await screen.findByRole("row",{name:/Test Admin/});
+ expect(within(row).getAllByText("System Operator",{exact:true})[1]).toBeVisible();
+ expect(within(row).getByText("Active",{exact:true})).toBeVisible();
+ expect(screen.getByRole("columnheader",{name:"Role"})).toBeVisible();
+});
+
+it("requires an operator, deletion reason and exact typed confirmation",async()=>{
+ const repo=repository();vi.mocked(repo.list).mockResolvedValue({rows:[{...account,is_active:false,state:'deactivated',can_delete:true}],total:1,page:1,operator:true});
+ mount(repo);await userEvent.click(await screen.findByRole('button',{name:'Delete account'}));
+ const dialog=screen.getByRole('dialog',{name:'Confirm delete'});
+ const confirm=within(dialog).getByRole('button',{name:'Delete account'});expect(confirm).toBeDisabled();
+ await userEvent.type(screen.getByLabelText('Deletion reason'),'Remove test account');
+ await userEvent.type(screen.getByLabelText('Type DELETE ACCOUNT to confirm'),'DELETE ACCOUNT');
+ expect(confirm).toBeEnabled();await userEvent.click(confirm);
+ await waitFor(()=>expect(repo.command).toHaveBeenCalledWith(expect.objectContaining({command:'delete',target:account.id,revision:account.updated_at,reason:'Remove test account',confirmation:'DELETE ACCOUNT'})));
+ expect(await screen.findByText('Administrator account deleted.')).toBeInTheDocument();
+});
+it("does not offer deletion to ordinary administrators",async()=>{
+ const repo=repository(false);vi.mocked(repo.list).mockResolvedValue({rows:[{...account,is_active:false,can_delete:true}],total:1,page:1,operator:false});
+ mount(repo);await screen.findByText('Test Admin');expect(screen.queryByRole('button',{name:'Delete account'})).not.toBeInTheDocument();
 });

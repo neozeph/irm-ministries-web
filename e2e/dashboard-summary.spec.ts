@@ -8,7 +8,7 @@ for(const width of [390,1440])test('Spec 007 dashboard counts real SQL visitors 
  const reads:string[]=[];
  page.on('request',request=>{
   const url=new URL(request.url());
-  if(url.pathname.startsWith('/rest/v1/')&&!['get_admin_access','get_my_admin_profile'].includes(url.pathname.split('/').at(-1)!))reads.push(url.pathname);
+  if(url.pathname.startsWith('/rest/v1/')&&!['get_admin_access','get_my_admin_profile','user_management_access'].includes(url.pathname.split('/').at(-1)!))reads.push(url.pathname);
  });
  await page.goto('/admin');await expect(visitors(page)).toHaveText('0');
  expect(reads).toEqual(['/rest/v1/rpc/church_dashboard']);

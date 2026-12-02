@@ -23,15 +23,18 @@ async function runtime(providerStatus = 200, overrides: Record<string, string> =
     else if (path.endsWith('/get_admin_access')) data = [{ is_active: true }];
     else if (path.endsWith('/user_management_access')) data = true;
     else if (path.endsWith('/begin_admin_command')) data = { execute: true, status: 'pending', email: 'reserved@example.test' };
+    else if (path.endsWith('/begin_admin_deletion')) data = { execute: true, status: 'pending', auth_user_id: '22222222-2222-4222-8222-222222222222' };
+    else if (path.endsWith('/finish_admin_deletion')) data = null;
+    else if (path.startsWith('/auth/v1/admin/users/')) { data = providerBody; status = providerStatus; }
     else if (path === '/auth/v1/invite') { data = providerBody; status = providerStatus; }
     else if (path.endsWith('/finish_admin_invitation')) data = null;
     else throw new Error('Unexpected endpoint');
     return new Response(JSON.stringify(data), { status });
   }));
   await import('../../../supabase/functions/user-management/index');
-  return { calls, send: () => handle(new Request('https://edge.example.test', {
+  return { calls, send: (body: unknown = { id: actor, command: 'invite', email: 'input@example.test' }) => handle(new Request('https://edge.example.test', {
     method: 'POST', headers: { Authorization: 'Bearer fictional-user', Origin: config.USER_MANAGEMENT_ORIGIN },
-    body: JSON.stringify({ id: actor, command: 'invite', email: 'input@example.test' }),
+    body: JSON.stringify(body),
   })) };
 }
 it('wires verified user tokens, reserved email, fixed callback and service-only RPC payloads', async () => {
@@ -55,4 +58,13 @@ it.each([[429,'over_email_send_rate_limit','rate_limited'],[422,'email_address_i
  const {calls,send}=await runtime(status,{}, {code,message:'secret raw message'});
  expect(await(await send()).json()).toEqual({status:'failed'});
  expect(calls.find(c=>c.path.endsWith('/finish_admin_invitation'))?.body).toEqual({p_actor:actor,p_id:actor,p_outcome:'failed',p_auth_user_id:null,p_error_code:category});
+});
+
+it.each([[200,'succeeded'],[404,'succeeded'],[422,'failed'],[503,'reconciliation']] as const)('wires hard Auth deletion HTTP %s as %s',async(status,outcome)=>{
+ const {calls,send}=await runtime(status);
+ const command={id:actor,command:'delete',target:actor,revision:'2026-12-02T00:00:00Z',reason:'Remove test account',confirmation:'DELETE ACCOUNT'};
+ expect(await(await send(command)).json()).toEqual({status:outcome});
+ expect(calls.find(c=>c.path==='/auth/v1/admin/users/22222222-2222-4222-8222-222222222222')).toMatchObject({authorization:'Bearer fictional-service',body:{should_soft_delete:false}});
+ expect(calls.find(c=>c.path.endsWith('/finish_admin_deletion'))?.body).toEqual({p_actor:actor,p_id:actor,p_outcome:outcome});
+ expect(calls.some(c=>c.path.startsWith('/auth/v1/invite'))).toBe(false);
 });

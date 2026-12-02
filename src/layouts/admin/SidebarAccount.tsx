@@ -18,6 +18,16 @@ export function SidebarAccount({ collapsed }: { collapsed: boolean }) {
     },
     retry: false,
   });
+  const roleQuery = useQuery({
+    queryKey: ["admin-account-role"],
+    queryFn: async () => {
+      const result = await getSupabase().rpc("user_management_access");
+      if (result.error || typeof result.data !== "boolean") throw new Error("Role unavailable");
+      return result.data;
+    },
+    retry: false,
+  });
+  const role = roleQuery.isPending ? "Checking role…" : roleQuery.isError ? "Role unavailable" : roleQuery.data ? "System Operator" : "Administrator";
   const name = profile.data || "Administrator";
   return (
     <div className="sidebar-account">
@@ -49,13 +59,13 @@ export function SidebarAccount({ collapsed }: { collapsed: boolean }) {
       </button>
       <div
         className="sidebar-profile"
-        aria-label={`Administrator: ${name}`}
-        title={name}
+        aria-label={`${role}: ${name}`}
+        title={`${name} · ${role}`}
       >
         <span className="sidebar-avatar" aria-hidden="true">
           {Array.from(name)[0]?.toLocaleUpperCase()}
         </span>
-        <span className={collapsed ? "sr-only" : ""}>{name}</span>
+        <span className={collapsed ? "sr-only" : "sidebar-profile-identity"}><span>{name}</span><small>{role}</small></span>
       </div>
     </div>
   );

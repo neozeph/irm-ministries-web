@@ -35,6 +35,7 @@ Deno.serve(createHandler({
     return { active: rows?.length === 1 && rows[0].is_active === true, operator: operator === true };
   },
   begin(actor, c) {
+    if (c.command === "delete") return rpc("begin_admin_deletion", { p_actor: actor, p_id: c.id, p_target: c.target, p_revision: c.revision, p_reason: c.reason, p_confirmation: c.confirmation });
     return rpc("begin_admin_command", { p_actor: actor, p_id: c.id, p_command: c.command, p_target: c.target ?? null, p_revision: c.revision ?? null,
       p_name: c.command === "invite" ? "Administrator" : null, p_email: c.email ?? null, p_reason: c.reason ?? null, p_lifetime_seconds: lifetime, p_cooldown_seconds: cooldown });
   },
@@ -55,5 +56,15 @@ Deno.serve(createHandler({
     if (typeof user.id !== "string") throw new Error("Provider result unavailable");
     return { id: user.id };
   },
+  async deleteUser(id) {
+    const r = await fetch(`${url}/auth/v1/admin/users/${encodeURIComponent(id)}`, {
+      method: "DELETE", headers: { apikey: key, Authorization: `Bearer ${key}`, "Content-Type": "application/json" },
+      body: JSON.stringify({ should_soft_delete: false }),
+    });
+    if (r.ok || r.status === 404) return;
+    if (r.status >= 400 && r.status < 500 && r.status !== 408) throw new ProviderRejected("Provider rejected account deletion");
+    throw new Error("Account deletion could not be confirmed");
+  },
+  async finishDeletion(actor, id, outcome) { await rpc("finish_admin_deletion", { p_actor: actor, p_id: id, p_outcome: outcome }); },
   async finish(actor, id, outcome, userId, errorCode) { await rpc("finish_admin_invitation", { p_actor: actor, p_id: id, p_outcome: outcome, p_auth_user_id: userId ?? null, ...(errorCode ? { p_error_code: errorCode } : {}) }); },
 }));

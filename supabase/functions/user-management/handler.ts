@@ -1,17 +1,20 @@
 export interface Command {
   id: string;
-  command: "invite" | "reissue" | "renew" | "resend" | "cancel" | "activate" | "deactivate";
+  command: "invite" | "reissue" | "renew" | "resend" | "cancel" | "activate" | "deactivate" | "delete";
   target?: string;
   revision?: string;
   name?: string;
   email?: string;
   reason?: string;
+  confirmation?: string;
 }
 export interface Dependencies {
   origin: string;
   verify(token: string): Promise<{ id: string } | null>;
   access(token: string): Promise<{ active: boolean; operator: boolean }>;
   begin(actor: string, command: Command): Promise<{ execute: boolean; status: string; email?: string; auth_user_id?: string }>;
+  deleteUser?(id: string): Promise<void>;
+  finishDeletion?(actor: string, id: string, outcome: "succeeded" | "failed" | "reconciliation"): Promise<void>;
   invite(email: string): Promise<{ id: string }>;
   finish(actor: string, id: string, outcome: "succeeded" | "failed" | "reconciliation", userId?: string, errorCode?: ProviderErrorCode): Promise<void>;
 }
@@ -23,9 +26,10 @@ const uuid = /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i;
 export function parseCommand(value: unknown): Command {
   if (!value || typeof value !== "object" || Array.isArray(value)) throw new Error("Invalid command");
   const v = value as Record<string, unknown>;
-  if (Object.keys(v).some(k => !["id", "command", "target", "revision", "name", "email", "reason"].includes(k)) ||
+  if (Object.keys(v).some(k => !["id", "command", "target", "revision", "name", "email", "reason", "confirmation"].includes(k)) ||
       typeof v.id !== "string" || !uuid.test(v.id) ||
-      !["invite", "reissue", "renew", "resend", "cancel", "activate", "deactivate"].includes(String(v.command))) throw new Error("Invalid command");
+      !["invite", "reissue", "renew", "resend", "cancel", "activate", "deactivate", "delete"].includes(String(v.command))) throw new Error("Invalid command");
+  if (v.command === "delete" ? v.confirmation !== "DELETE ACCOUNT" : v.confirmation !== undefined) throw new Error("Invalid deletion confirmation");
   if (v.command === "invite") {
     if ((v.name !== undefined && (typeof v.name !== "string" || v.name.trim() !== v.name || v.name.length < 2 || v.name.length > 100)) ||
         typeof v.email !== "string" || v.email.length > 254 || !/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(v.email) ||
@@ -34,8 +38,8 @@ export function parseCommand(value: unknown): Command {
   }
   if (typeof v.target !== "string" || !uuid.test(v.target) || typeof v.revision !== "string" || !Number.isFinite(Date.parse(v.revision)) ||
       v.name !== undefined || v.email !== undefined ||
-      (!["deactivate", "reissue", "renew"].includes(String(v.command)) && v.reason !== undefined) ||
-      (["deactivate", "reissue", "renew"].includes(String(v.command)) && (typeof v.reason !== "string" || v.reason.trim().length < 3 || v.reason.length > 500))) throw new Error("Invalid account change");
+      (!["deactivate", "reissue", "renew", "delete"].includes(String(v.command)) && v.reason !== undefined) ||
+      (["deactivate", "reissue", "renew", "delete"].includes(String(v.command)) && (typeof v.reason !== "string" || v.reason.trim().length < 3 || v.reason.length > 500))) throw new Error("Invalid account change");
   return v as unknown as Command;
 }
 
@@ -76,6 +80,19 @@ export function createHandler(deps: Dependencies) {
     try { begun = await deps.begin(actor.id, command); }
     catch { return reply(409, { error: "Account changed, command denied, or rate limited. Reload before retrying." }); }
     if (!begun.execute) return reply(200, { status: begun.status });
+    if (command.command === "delete") {
+      try {
+        if (!begun.auth_user_id || !deps.deleteUser || !deps.finishDeletion) throw new Error("Deletion configuration unavailable");
+        await deps.deleteUser(begun.auth_user_id);
+        await deps.finishDeletion(actor.id, command.id, "succeeded");
+        return reply(200, { status: "succeeded" });
+      } catch (error) {
+        const outcome = error instanceof ProviderRejected ? "failed" : "reconciliation";
+        try { await deps.finishDeletion?.(actor.id, command.id, outcome); }
+        catch { return reply(200, { status: "reconciliation" }); }
+        return reply(200, { status: outcome });
+      }
+    }
     // A durable pending record precedes the non-transactional provider operation.
     // Any ambiguous provider/DB failure requires reconciliation; never replay automatically.
     try {
