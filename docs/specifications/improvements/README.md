@@ -51,3 +51,5 @@ Each implemented spec includes a short beginner explanation. All 15 specs in thi
 - [037 — ws security patch](037-ws-security-patch.spec.md)
 
 - [038 — Typecheck and CI warnings](038-typecheck-and-ci-warnings.spec.md)
+
+- [039 — Account browser selectors](039-account-browser-selectors.spec.md)
