@@ -40,3 +40,15 @@ pnpm-debug.log*
 Thumbs.db
 Desktop.ini
 docs/learning/IRM_Developer_Guide.pdf
+
+# Local launch-preparation drafts and staging operation scripts
+/docs/setup/PRODUCTION_LAUNCH_GUIDE.md
+/docs/setup/STAGING_ACCEPTANCE_CHECKLIST.md
+/docs/specifications/improvements/040-static-browser-caching.spec.md
+/docs/specifications/improvements/041-production-cleanliness-review.spec.md
+/docs/specifications/improvements/042-production-destination-readiness.spec.md
+/docs/specifications/improvements/043-independent-production-launch-guide.spec.md
+/docs/specifications/improvements/044-production-launch-preparation.spec.md
+/docs/specifications/improvements/045-launch-dependency-security-patch.spec.md
+/supabase/operations/archive_three_staging_invitations.sql
+/supabase/operations/inspect_remaining_test_invitations.sql
